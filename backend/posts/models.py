@@ -1,24 +1,11 @@
+from django.conf import settings
 from django.db import models
-from django.contrib.auth.models import User, AbstractUser
 
-class User(AbstractUser):
-    bio = models.TextField(blank=True)
-    deleted = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    deleted = models.BooleanField(default=False)
-
-    following = models.ManyToManyField(
-        'self', 
-        symmetrical=False, 
-        related_name='followers', 
-        blank=True
-    )
 
 class Post(models.Model):
     # Relationship to the user who created the post
     user = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="posts"
     )
@@ -35,13 +22,11 @@ class Post(models.Model):
 
     # Users who liked the post
     likes = models.ManyToManyField(
-        User,
+        settings.AUTH_USER_MODEL,
         related_name="liked_posts",
         blank=True
     )
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
     deleted = models.BooleanField(default=False)
 
     # Timestamps
@@ -53,24 +38,25 @@ class Post(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.content[:30]}"
-    
+
+
 class Comment(models.Model):
     # Link the comment to a specific post
     post = models.ForeignKey(
-        Post, 
-        on_delete=models.CASCADE, 
+        Post,
+        on_delete=models.CASCADE,
         related_name="comments"
     )
-    
+
     # Link the comment to the user who wrote it
     user = models.ForeignKey(
-        User, 
-        on_delete=models.CASCADE, 
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
         related_name="comments"
     )
-    
+
     content = models.TextField()
-    
+
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
