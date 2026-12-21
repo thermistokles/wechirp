@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import ResponsiveDrawer from '../components/Drawer';
 
-import { Box } from "@mui/material";
+import { Box} from "@mui/material";
 
 import PostForm from '../components/PostForm';
 import Post from '../components/Post';

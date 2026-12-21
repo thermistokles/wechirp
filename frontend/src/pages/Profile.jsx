@@ -8,6 +8,7 @@ import api from "../utils/api";
 
 const Profile = () => {
   const [users, setUsers] = useState([]);
+  const loggedInUser = JSON.parse(localStorage.getItem('user'));
 
   // Fetch users on page load
     useEffect(() => {
@@ -28,7 +29,7 @@ const Profile = () => {
   return (
     <ResponsiveDrawer>
         {users.map((user, index) => (
-            <UserCard key={user.id} user={user} />
+            <UserCard key={user.id} user={user} loggedInUser={loggedInUser} />
         ))}
     </ResponsiveDrawer>
   );

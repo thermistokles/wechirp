@@ -26,13 +26,12 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
             'username': self.user.username,
             'email': self.user.email,
         }
-        print("data: ", data)
         return data
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'created_at', 'updated_at')
+        fields = ('id', 'username', 'email', 'created_at', 'updated_at', 'following')
 
 class PostSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
