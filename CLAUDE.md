@@ -7,8 +7,9 @@ Context and rules for Claude Code sessions in this repository.
 wechirp is a Twitter-style social media app. Users register, log in (JWT), write posts, like and unlike them, comment on them, and follow other users. It is a work in progress: see [TODOs.md](TODOs.md) for the roadmap and [README.md](README.md) for the API and setup.
 
 - **backend/**: Django 4.2 + Django REST Framework + SimpleJWT, PostgreSQL database `wechirpdb`
-  - `backend/backend/`: settings and root URLs (`/admin/`, `/api/`)
-  - `backend/api/`: the only app (`models.py`, `serializers.py`, `views.py`, `urls.py`)
+  - `backend/backend/`: settings and root URLs (`/admin/`, `/api/`); both apps' URLs are included under `/api/`
+  - `backend/users/`: the custom `User` model, register/login (JWT), follow/unfollow
+  - `backend/posts/`: `Post`, `Comment` and likes; points at the user model through `settings.AUTH_USER_MODEL`
 - **frontend/**: React 19 + Vite + React Router + MUI + Tiptap editor + Axios
   - `src/pages/`: Landing, Login, Register, Dashboard, Profile
   - `src/components/`: Post, PostForm, Comments, Editor, Drawer, TopNavbar, UserCard
@@ -21,7 +22,7 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
 pip install -r requirements.txt
 python manage.py makemigrations && python manage.py migrate
 python manage.py runserver        # http://localhost:8000
-python manage.py test api
+python manage.py test
 
 # Frontend (from frontend/)
 npm install
@@ -32,7 +33,8 @@ npm run build
 
 ## Conventions
 
-- Custom user model: `AUTH_USER_MODEL = "api.User"`. Always use `api.models.User` or `get_user_model()`, never `django.contrib.auth.models.User`.
+- Custom user model: `AUTH_USER_MODEL = "users.User"`. Always use `users.models.User`, `get_user_model()` or (in model fields) `settings.AUTH_USER_MODEL`, never `django.contrib.auth.models.User`.
+- App boundaries: user and follow logic goes in `users`, post, comment and like logic in `posts`. `posts` may import from `users`, never the other way round.
 - Every API route needs authentication by default (`IsAuthenticated`). Open routes such as register and token have to opt out explicitly.
 - Views are DRF generic views. Actions like follow and like are `PATCH` requests with an `?action=` query parameter (`follow`/`unfollow`, `like`/`unlike`).
 - Posts and users have a `deleted` soft-delete flag. Prefer setting it over hard deletes.
@@ -47,7 +49,7 @@ npm run build
 - `BLACKLIST_AFTER_ROTATION` is on, but `rest_framework_simplejwt.token_blacklist` is not installed.
 - The like/unlike endpoint takes `user_id` from the request body instead of using `request.user`.
 - `SECRET_KEY` and the database credentials are hardcoded in `settings.py`. Don't add more secrets there; move them to environment variables when touching that code.
-- `models.py` declares some fields twice; `urls.py` has a duplicate `post` route; `CommonMiddleware` is listed twice.
+- `CommonMiddleware` is listed twice in `settings.py`.
 
 ## Git workflow (must follow)
 

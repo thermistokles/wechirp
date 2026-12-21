@@ -1,6 +1,8 @@
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import User, Post, Comment
+
+from .models import User
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -17,6 +19,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
         return user
 
+
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         # 1. Get the original data (which contains 'access' and 'refresh')
@@ -28,20 +31,8 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
         }
         return data
 
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('id', 'username', 'email', 'created_at', 'updated_at', 'following')
-
-class PostSerializer(serializers.ModelSerializer):
-    user = UserSerializer(read_only=True)
-    comment_count = serializers.IntegerField(read_only=True)
-    class Meta:
-        model = Post
-        fields = ('id', 'user', 'content', 'likes', 'comment_count', 'created_at', 'updated_at')
-
-class CommentSerializer(serializers.ModelSerializer):
-    user = UserSerializer(read_only=True)
-    class Meta:
-        model = Comment
-        fields = ('id', 'user', 'content', 'created_at', 'updated_at')

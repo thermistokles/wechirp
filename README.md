@@ -18,7 +18,8 @@ A small Twitter-style social app. Users can sign up, write short posts ("chirps"
 wechirp/
 ├── backend/            # Django project
 │   ├── backend/        # Project settings and root URLs
-│   └── api/            # App: models, serializers, views, URLs
+│   ├── users/          # App: custom User model, auth, follow/unfollow
+│   └── posts/          # App: posts, comments, likes
 └── frontend/           # React + Vite single-page app
     └── src/
         ├── pages/      # Landing, Login, Register, Dashboard, Profile
