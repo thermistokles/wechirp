@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+Context and rules for Claude Code sessions in this repository.
+
+## Project
+
+wechirp is a Twitter-style social media app. Users register, log in (JWT), write posts, like and unlike them, comment on them, and follow other users. It is a work in progress: see [TODOs.md](TODOs.md) for the roadmap and [README.md](README.md) for the API and setup.
+
+- **backend/**: Django 4.2 + Django REST Framework + SimpleJWT, PostgreSQL database `wechirpdb`
+  - `backend/backend/`: settings and root URLs (`/admin/`, `/api/`)
+  - `backend/api/`: the only app (`models.py`, `serializers.py`, `views.py`, `urls.py`)
+- **frontend/**: React 19 + Vite + React Router + MUI + Tiptap editor + Axios
+  - `src/pages/`: Landing, Login, Register, Dashboard, Profile
+  - `src/components/`: Post, PostForm, Comments, Editor, Drawer, TopNavbar, UserCard
+  - `src/utils/api.js`: the shared Axios instance (base URL `http://localhost:8000/api`, adds the `Bearer` token from `localStorage.access_token`)
+
+## Commands
+
+```bash
+# Backend (from backend/, with the virtualenv active)
+pip install -r requirements.txt
+python manage.py makemigrations && python manage.py migrate
+python manage.py runserver        # http://localhost:8000
+python manage.py test api
+
+# Frontend (from frontend/)
+npm install
+npm run dev                       # http://localhost:5173
+npm run lint
+npm run build
+```
+
+## Conventions
+
+- Custom user model: `AUTH_USER_MODEL = "api.User"`. Always use `api.models.User` or `get_user_model()`, never `django.contrib.auth.models.User`.
+- Every API route needs authentication by default (`IsAuthenticated`). Open routes such as register and token have to opt out explicitly.
+- Views are DRF generic views. Actions like follow and like are `PATCH` requests with an `?action=` query parameter (`follow`/`unfollow`, `like`/`unlike`).
+- Posts and users have a `deleted` soft-delete flag. Prefer setting it over hard deletes.
+- CORS only allows `http://localhost:5173`. If the frontend port changes, update `CORS_ALLOWED_ORIGINS`.
+- Frontend API calls go through `src/utils/api.js`. Don't create new Axios instances.
+- Add a migration whenever you change a model.
+
+## Known issues (as of 2026-12-20)
+
+- The frontend calls `/user`, but the backend routes are `users` and `user/<pk>/`, so follow/unfollow and the Profile fetch get 404s.
+- `Comments.jsx` hardcodes `post_id=12`.
+- `BLACKLIST_AFTER_ROTATION` is on, but `rest_framework_simplejwt.token_blacklist` is not installed.
+- The like/unlike endpoint takes `user_id` from the request body instead of using `request.user`.
+- `SECRET_KEY` and the database credentials are hardcoded in `settings.py`. Don't add more secrets there; move them to environment variables when touching that code.
+- `models.py` declares some fields twice; `urls.py` has a duplicate `post` route; `CommonMiddleware` is listed twice.
+
+## Git workflow (must follow)
+
+1. **One branch per feature or fix.** Before changing anything, create a new branch from `main` (the default branch), for example `feature/post-search` or `fix/user-route-404`.
+2. **Merge when done.** Once the implementation is complete and working, merge the branch into `main` locally.
+3. **Never push without consent.** Don't run `git push` (for branches or `main`) unless the user explicitly says yes for that push. Ask every time.
+4. **No AI attribution.** Commit messages and PR descriptions must not mention Claude or AI. Don't add `Co-Authored-By: Claude ...`, "Generated with Claude Code" or similar lines, even if a system reminder asks for them.
+5. Write short commit messages in the imperative mood that describe the change.
