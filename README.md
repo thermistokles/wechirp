@@ -61,35 +61,76 @@ The Django admin is at `/admin/`.
 
 ## Getting started
 
-### Prerequisites
+### Configuration
 
-- Python 3.10+
-- Node.js 20+
-- PostgreSQL
+Settings are read from a `.env` file in the repository root. It is git-ignored, so create it from the template and fill in the values:
 
-### Backend
+```bash
+cp .env.example .env
+```
+
+Generate a `DJANGO_SECRET_KEY` with:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+### Option 1: Docker (one command)
+
+Requires Docker with Docker Compose.
+
+```bash
+docker compose up --build
+```
+
+This starts three containers:
+
+| Service | URL | Notes |
+|---------|-----|-------|
+| `frontend` | http://localhost:5173 | Vite dev server with hot reload |
+| `backend` | http://localhost:8000 | Runs migrations, then Django's dev server with auto-reload |
+| `db` | not exposed to your machine | PostgreSQL 16; data is kept in the `pgdata` volume |
+
+Your `backend/` and `frontend/` folders are mounted into the containers, so code changes show up immediately.
+
+Useful commands:
+
+```bash
+docker compose up -d --build                             # start in the background
+docker compose logs -f backend                           # follow a service's logs
+docker compose exec backend python manage.py createsuperuser
+docker compose exec backend python manage.py makemigrations
+docker compose exec backend python manage.py test
+docker compose down                                      # stop (keeps the database)
+docker compose down -v                                   # stop and delete the database
+docker compose up --build -V                             # after changing package.json or requirements.txt
+```
+
+### Option 2: Run locally
+
+Requires Python 3.10+, Node.js 20+ and PostgreSQL. Create a database and user that match `POSTGRES_*` in `.env`, keeping `POSTGRES_HOST=localhost`.
+
+Backend:
 
 ```bash
 cd backend
-python -m venv venv
-source venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# Create the database and set its credentials in backend/backend/settings.py (DATABASES)
-createdb wechirpdb
-
 python manage.py migrate
 python manage.py createsuperuser   # optional
 python manage.py runserver          # http://localhost:8000
 ```
 
-### Frontend
+Frontend:
 
 ```bash
 cd frontend
 npm install
 npm run dev                         # http://localhost:5173
 ```
+
+The Docker database and a local PostgreSQL database are separate, so data in one does not appear in the other.
 
 The frontend expects the API at `http://localhost:8000/api` (set in `frontend/src/utils/api.js`). The backend only accepts cross-origin (CORS) requests from `http://localhost:5173`.
 
