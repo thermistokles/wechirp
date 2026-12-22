@@ -57,7 +57,6 @@ npm run build
 - `BLACKLIST_AFTER_ROTATION` is on, but `rest_framework_simplejwt.token_blacklist` is not installed.
 - The like/unlike endpoint takes `user_id` from the request body instead of using `request.user`.
 - The old `SECRET_KEY` and database password are still in git history. The secret key has been replaced, but the local database password should be changed.
-- Registering without being logged in returns 401: `RegisterView` doesn't set `permission_classes = [AllowAny]`.
 - `CommonMiddleware` is listed twice in `settings.py`.
 
 ## Git workflow (must follow)
