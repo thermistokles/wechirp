@@ -9,6 +9,7 @@ import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
 
 import AuthorHeader from './AuthorHeader';
 import Comments from './Comments';
+import RichText from './RichText';
 import { useAuth } from '../auth/useAuth';
 import { useToggleLike } from '../queries/posts';
 
@@ -28,9 +29,7 @@ export default function Post({ post }) {
     <Card component="article">
       <CardContent>
         <AuthorHeader username={user.username} date={createdAt} />
-        <Typography variant="body2" sx={{ mt: 2 }}>
-          {content}
-        </Typography>
+        <RichText html={content} sx={{ mt: 2 }} />
 
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 1 }}>
           <IconButton

@@ -35,16 +35,22 @@ Branch: `refactor/frontend-ui`
 - [x] `Comments.jsx` hardcodes `post_id=12`; use `postId` and add it to the effect's dependencies
 - [x] Editor isn't cleared after submit (`setContent("")` doesn't reach Tiptap, which only reads the initial value)
 - [x] Feed doesn't update after posting, liking or commenting
-- [ ] Post content is Tiptap HTML but is rendered as plain text; render it safely (sanitize, e.g. DOMPurify)
+- [x] Post content is Tiptap HTML but is rendered as plain text; render it safely (sanitize, e.g. DOMPurify)
 - [x] `UserCard` `isFollowing` compares `user === user.id` (shadowed variable, always false)
 - [x] Missing or index-based `key` props (Dashboard posts, Comments list)
-- [ ] Register only logs the form and navigates; call the API, add a username field, check passwords match
-- [ ] Login shows no error on failure; "Remember me" and "Forgot password?" do nothing
+- [x] Register only logs the form and navigates; call the API, add a username field, check passwords match (also needs the backend fix below)
+- [x] Login shows no error on failure; "Remember me" and "Forgot password?" do nothing ("Remember me" off now ends the session with the browser; the dead "Forgot password?" link is removed)
 - [x] Logout doesn't remove `user` from localStorage
 - [x] Drawer avatar uses a broken relative string path; mobile drawer has no button to open it
 - [x] Settings menu item goes to the dashboard (removed from the menu until there is a settings page)
 - [x] Dashboard crashes when `user` isn't in localStorage
 - [x] `/user` calls 404: the frontend now calls the backend's existing `/users` route
+
+### Backend fixes the frontend needs (separate branches)
+
+- [ ] `RegisterView` needs `permission_classes = [AllowAny]`, or registering returns 401
+- [ ] The like/unlike endpoint should use `request.user` instead of `user_id` from the body
+- [ ] Password reset endpoint, then add "Forgot password?" back to the login page
 
 ## 3. UI and UX
 

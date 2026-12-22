@@ -11,9 +11,10 @@ export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState(getStoredUser);
 
-  const login = useCallback(async (credentials) => {
-    const session = await loginRequest(credentials);
-    tokenStorage.setSession(session);
+  // remember: keep the session after the browser is closed
+  const login = useCallback(async ({ username, password, remember = true }) => {
+    const session = await loginRequest({ username, password });
+    tokenStorage.setSession(session, { remember });
     setUser(session.user);
     return session.user;
   }, []);
