@@ -18,6 +18,11 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
 ## Commands
 
 ```bash
+# Everything (db + backend + frontend) with Docker, from the repo root
+docker compose up --build         # frontend :5173, backend :8000
+docker compose exec backend python manage.py <command>   # migrate, makemigrations, test, createsuperuser
+docker compose down               # add -v to also delete the database volume
+
 # Backend (from backend/, with the virtualenv active)
 pip install -r requirements.txt
 python manage.py makemigrations && python manage.py migrate
@@ -41,14 +46,17 @@ npm run build
 - CORS only allows `http://localhost:5173`. If the frontend port changes, update `CORS_ALLOWED_ORIGINS`.
 - Frontend API calls go through `src/utils/api.js`. Don't create new Axios instances.
 - Add a migration whenever you change a model.
+- Configuration comes from the git-ignored `.env` in the repo root (template: `.env.example`), loaded by `python-dotenv` in `settings.py`. Never hardcode secrets; add new settings to `.env.example` too.
+- Docker: `docker-compose.yml` overrides `POSTGRES_HOST`/`POSTGRES_PORT` to point at the `db` container. The Docker database is separate from a local PostgreSQL. After changing `requirements.txt` or `package.json`, rebuild with `docker compose up --build -V`.
 
-## Known issues (as of 2026-12-20)
+## Known issues (as of 2026-12-21)
 
 - The frontend calls `/user`, but the backend routes are `users` and `user/<pk>/`, so follow/unfollow and the Profile fetch get 404s.
 - `Comments.jsx` hardcodes `post_id=12`.
 - `BLACKLIST_AFTER_ROTATION` is on, but `rest_framework_simplejwt.token_blacklist` is not installed.
 - The like/unlike endpoint takes `user_id` from the request body instead of using `request.user`.
-- `SECRET_KEY` and the database credentials are hardcoded in `settings.py`. Don't add more secrets there; move them to environment variables when touching that code.
+- The old `SECRET_KEY` and database password are still in git history. The secret key has been replaced, but the local database password should be changed.
+- Registering without being logged in returns 401: `RegisterView` doesn't set `permission_classes = [AllowAny]`.
 - `CommonMiddleware` is listed twice in `settings.py`.
 
 ## Git workflow (must follow)
