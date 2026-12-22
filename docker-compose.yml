@@ -1,31 +1,19 @@
 # Development setup: start everything with `docker compose up`.
 # Frontend: http://localhost:5173  Backend: http://localhost:8000
+#
+# There is no database container: the backend connects to the shared PostgreSQL
+# database configured by the POSTGRES_* variables in .env.
 
 services:
-  db:
-    image: postgres:16
-    env_file: .env
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-
   backend:
     build: ./backend
     env_file: .env
-    environment:
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
-    ports:
-      - "8000:8000"
+    # Use the host's network so POSTGRES_HOST in .env resolves the same way as when
+    # running locally (localhost means this machine, not the container).
+    # The backend is served on port 8000 directly, so no port mapping is needed.
+    network_mode: host
     volumes:
       - ./backend:/app
-    depends_on:
-      db:
-        condition: service_healthy
 
   frontend:
     build: ./frontend
@@ -37,6 +25,3 @@ services:
       - /app/node_modules
     depends_on:
       - backend
-
-volumes:
-  pgdata:

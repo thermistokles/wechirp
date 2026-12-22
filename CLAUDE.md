@@ -6,7 +6,7 @@ Context and rules for Claude Code sessions in this repository.
 
 wechirp is a Twitter-style social media app. Users register, log in (JWT), write posts, like and unlike them, comment on them, and follow other users. It is a work in progress: see [TODOs.md](TODOs.md) for the roadmap and [README.md](README.md) for the API and setup.
 
-- **backend/**: Django 4.2 + Django REST Framework + SimpleJWT, PostgreSQL database `wechirpdb`
+- **backend/**: Django 4.2 + Django REST Framework + SimpleJWT, connected to a shared PostgreSQL database (configured in `.env`)
   - `backend/backend/`: settings and root URLs (`/admin/`, `/api/`); both apps' URLs are included under `/api/`
   - `backend/users/`: the custom `User` model, register/login (JWT), follow/unfollow
   - `backend/posts/`: `Post`, `Comment` and likes; points at the user model through `settings.AUTH_USER_MODEL`
@@ -18,10 +18,10 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
 ## Commands
 
 ```bash
-# Everything (db + backend + frontend) with Docker, from the repo root
+# Backend + frontend with Docker, from the repo root (database is the shared one in .env)
 docker compose up --build         # frontend :5173, backend :8000
 docker compose exec backend python manage.py <command>   # migrate, makemigrations, test, createsuperuser
-docker compose down               # add -v to also delete the database volume
+docker compose down
 
 # Backend (from backend/, with the virtualenv active)
 pip install -r requirements.txt
@@ -47,7 +47,8 @@ npm run build
 - Frontend API calls go through `src/utils/api.js`. Don't create new Axios instances.
 - Add a migration whenever you change a model.
 - Configuration comes from the git-ignored `.env` in the repo root (template: `.env.example`), loaded by `python-dotenv` in `settings.py`. Never hardcode secrets; add new settings to `.env.example` too.
-- Docker: `docker-compose.yml` overrides `POSTGRES_HOST`/`POSTGRES_PORT` to point at the `db` container. The Docker database is separate from a local PostgreSQL. After changing `requirements.txt` or `package.json`, rebuild with `docker compose up --build -V`.
+- Database: the project uses a shared PostgreSQL database, so there is no database container. Migrations and data changes affect everyone using it. Never reset, drop or flush it without asking the user.
+- Docker: the backend container uses `network_mode: host`, so `POSTGRES_HOST` in `.env` works the same in Docker and locally. It runs `migrate` on every start. After changing `requirements.txt` or `package.json`, rebuild with `docker compose up --build -V`.
 
 ## Known issues (as of 2026-12-21)
 
