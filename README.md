@@ -83,13 +83,16 @@ Requires Docker with Docker Compose.
 docker compose up --build
 ```
 
-This starts three containers:
+This starts two containers:
 
 | Service | URL | Notes |
 |---------|-----|-------|
 | `frontend` | http://localhost:5173 | Vite dev server with hot reload |
 | `backend` | http://localhost:8000 | Runs migrations, then Django's dev server with auto-reload |
-| `db` | not exposed to your machine | PostgreSQL 16; data is kept in the `pgdata` volume |
+
+There is no database container. The backend connects to the shared PostgreSQL database set by the `POSTGRES_*` variables in `.env`. It runs on the host's network, so `POSTGRES_HOST` means the same thing as when you run the backend locally.
+
+> **Note:** the backend runs `migrate` against the shared database every time it starts.
 
 Your `backend/` and `frontend/` folders are mounted into the containers, so code changes show up immediately.
 
@@ -101,14 +104,13 @@ docker compose logs -f backend                           # follow a service's lo
 docker compose exec backend python manage.py createsuperuser
 docker compose exec backend python manage.py makemigrations
 docker compose exec backend python manage.py test
-docker compose down                                      # stop (keeps the database)
-docker compose down -v                                   # stop and delete the database
+docker compose down                                      # stop
 docker compose up --build -V                             # after changing package.json or requirements.txt
 ```
 
 ### Option 2: Run locally
 
-Requires Python 3.10+, Node.js 20+ and PostgreSQL. Create a database and user that match `POSTGRES_*` in `.env`, keeping `POSTGRES_HOST=localhost`.
+Requires Python 3.10+ and Node.js 20+, and access to the shared PostgreSQL database set in `.env`.
 
 Backend:
 
@@ -129,8 +131,6 @@ cd frontend
 npm install
 npm run dev                         # http://localhost:5173
 ```
-
-The Docker database and a local PostgreSQL database are separate, so data in one does not appear in the other.
 
 The frontend expects the API at `http://localhost:8000/api` (set in `frontend/src/utils/api.js`). The backend only accepts cross-origin (CORS) requests from `http://localhost:5173`.
 
