@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-import { Box } from "@mui/material";
-
 import ResponsiveDrawer from "../components/Drawer";
 import UserCard from "../components/UserCard";
 import api from "../utils/api";
@@ -11,24 +9,21 @@ const Profile = () => {
   const loggedInUser = JSON.parse(localStorage.getItem('user'));
 
   // Fetch users on page load
-    useEffect(() => {
-      fetchUsers()
-    }, []);
-
-  // Fetch users function
-  const fetchUsers = async () => {
-    try {
-      const response = await api.get('/user');
-
-      setUsers(response.data);
-    } catch (error) { 
-      console.error("Users fetch failed:", error.response?.data || error.message);
-    }
-  }
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await api.get('/user');
+        setUsers(response.data);
+      } catch (error) {
+        console.error("Users fetch failed:", error.response?.data || error.message);
+      }
+    };
+    fetchUsers();
+  }, []);
 
   return (
     <ResponsiveDrawer>
-        {users.map((user, index) => (
+        {users.map((user) => (
             <UserCard key={user.id} user={user} loggedInUser={loggedInUser} />
         ))}
     </ResponsiveDrawer>

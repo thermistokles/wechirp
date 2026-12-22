@@ -7,20 +7,18 @@ const Comments = ({postId}) => {
     const [comments, setComments] = useState([]);
     const [content, setContent] = useState("");
 
+    // Fetch this post's comments
     useEffect(() => {
-        fetchComments(postId)
-    }, []);
-
-    // Fetch posts function
-    const fetchComments = async (postId) => {
-        try {
-        const response = await api.get('/comment?post_id=12');
-
-        setComments(response.data);
-        } catch (error) { 
-        console.error("Posts fetch failed:", error.response?.data || error.message);
-        }
-    }
+        const fetchComments = async () => {
+            try {
+                const response = await api.get('/comment', { params: { post_id: postId } });
+                setComments(response.data);
+            } catch (error) {
+                console.error("Comments fetch failed:", error.response?.data || error.message);
+            }
+        };
+        fetchComments();
+    }, [postId]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -30,10 +28,9 @@ const Comments = ({postId}) => {
         }
         try {
             await api.post('/comment', data);
-        } catch (error) { 
-            console.error("Posts fetch failed:", error.response?.data || error.message);
+        } catch (error) {
+            console.error("Comment create failed:", error.response?.data || error.message);
         }
-        e.preventDefault();
 
         setContent("");
     };
@@ -47,11 +44,10 @@ const Comments = ({postId}) => {
                 Comment
                 </button>
             </form>
-            {comments.map((comment, index) => (
-                <Card sx={{ mb: 2 }}>
+            {comments.map((comment) => (
+                <Card key={comment.id} sx={{ mb: 2 }}>
                     <CardContent>
                         <Box display="flex" alignItems="center">
-                        {/* <Avatar src={avatarUrl} alt={user.name} /> */}
                         <Typography 
                             variant="subtitle2" 
                             component="span" 

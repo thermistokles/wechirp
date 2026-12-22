@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Box, Card, CardContent, Typography, Avatar, IconButton } from '@mui/material';
+import { Box, Card, CardContent, Typography, IconButton } from '@mui/material';
 import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
 import CommentIcon from '@mui/icons-material/Comment';
 
@@ -20,14 +20,8 @@ const Post = ({ id, content, user, likes, comment_count, created_at }) => {
       'user_id' : loggedInUser.id
     }
     try {
-      var response = null
-      if (isLiked) {
-        response = await api.patch('/post?action=unlike', data);
-      } else {
-        response = await api.patch('/post?action=like', data);
-      }
-      console.log("response: ", response)
-    } catch (error) { 
+      await api.patch(`/post?action=${isLiked ? 'unlike' : 'like'}`, data);
+    } catch (error) {
         console.error("Posts like/unlike failed:", error.response?.data || error.message);
     }
   }
@@ -41,7 +35,6 @@ const Post = ({ id, content, user, likes, comment_count, created_at }) => {
     <Card sx={{ mb: 2 }}>
       <CardContent>
         <Box display="flex" alignItems="center">
-          {/* <Avatar src={avatarUrl} alt={user.name} /> */}
           <Typography variant="body1" component="div" ml={2}>
             {user.username}
             <Typography variant="caption" color="text.secondary" display="block">

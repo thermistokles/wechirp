@@ -1,4 +1,3 @@
-import * as React from 'react';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -12,16 +11,11 @@ import Container from '@mui/material/Container';
 import { useNavigate } from 'react-router-dom';
 
 function RegisterPage() {
-    const navigate = useNavigate();
-  const handleSubmit = (event) => { 
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    console.log({
-      email: data.get('email'),
-      password: data.get('password'),
-      confirmPassword: data.get('confirmPassword'),
-    });
+  const navigate = useNavigate();
 
+  // TODO: call the register API (checklist part 2); for now this only navigates
+  const handleSubmit = (event) => {
+    event.preventDefault();
     navigate('/dashboard');
   };
 

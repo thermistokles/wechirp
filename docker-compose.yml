@@ -17,6 +17,9 @@ services:
 
   frontend:
     build: ./frontend
+    environment:
+      # Only this variable is passed in, so the backend secrets stay out of the frontend container
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:8000/api}
     ports:
       - "5173:5173"
     volumes:

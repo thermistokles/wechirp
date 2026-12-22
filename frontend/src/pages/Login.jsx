@@ -1,4 +1,3 @@
-import * as React from 'react';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -21,26 +20,19 @@ function LoginPage() {
     const data = new FormData(event.currentTarget);
 
     try {
-      // The backend sets the HTTP-Only cookie automatically in this response
       const response = await api.post('/token/', data);
-
       const { access, refresh, user } = response.data;
-      
+
+      // On success, keep the tokens and user, then go to the dashboard
       if (access && refresh) {
-        // 2. Save both tokens to LocalStorage
         localStorage.setItem('access_token', access);
         localStorage.setItem('refresh_token', refresh);
         localStorage.setItem('user', JSON.stringify(user));
-
-        // 4. Safely navigate away
         navigate('/dashboard');
       }
-    } catch (error) { 
+    } catch (error) {
       console.error("Login failed:", error.response?.data || error.message);
     }
-
-    // Navigate to Dashboard if successful, else stay on this page
-    // navigate('/dashboard');
   };
 
   return (

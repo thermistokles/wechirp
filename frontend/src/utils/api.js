@@ -1,9 +1,9 @@
-// api.js (Create a central API file)
+// Shared Axios instance: every API call in the app goes through it.
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:8000/api',
-  withCredentials: true, // CRITICAL: This allows cookies to be sent/saved
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api',
+  withCredentials: true,
 });
 
 // Send access token if available

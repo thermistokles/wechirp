@@ -13,39 +13,29 @@ const Dashboard = () => {
 
   // Fetch posts on page load
   useEffect(() => {
-    fetchPosts()
+    const fetchPosts = async () => {
+      try {
+        const response = await api.get('/post');
+        setPosts(response.data);
+      } catch (error) {
+        console.error("Posts fetch failed:", error.response?.data || error.message);
+      }
+    };
+    fetchPosts();
   }, []);
 
-  // Fetch posts function
-  const fetchPosts = async () => {
-    try {
-      const response = await api.get('/post');
-
-      setPosts(response.data);
-    } catch (error) { 
-      console.error("Posts fetch failed:", error.response?.data || error.message);
-    }
-  }
-
-  const loggedInUser = JSON.parse(localStorage.getItem('user'));  
+  const loggedInUser = JSON.parse(localStorage.getItem('user'));
 
   return (
     <ResponsiveDrawer>
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          p: 3,
-          // width: { sm: `calc(100% - ${drawerWidth}px)` },
-        }}
-      >
+      <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
         Welcome {loggedInUser.username}
 
         <PostForm />
 
         <Box sx={{ flexGrow: 1, p: 2 }}>
-        {posts.map((post, index) => (
-            <Post key={index} {...post} />
+        {posts.map((post) => (
+            <Post key={post.id} {...post} />
         ))}
         </Box>
       </Box>
