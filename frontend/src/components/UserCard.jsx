@@ -1,36 +1,41 @@
-import { Card, CardContent, Typography, Button, CardActions } from "@mui/material";
-import api from "../utils/api";
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
 
-const UserCard = ({user, loggedInUser}) => {
-    // Check whether the user is already followed
-    const isFollowing = loggedInUser.following.some(user => user === user.id);
+import UserAvatar from './UserAvatar';
+import { useToggleFollow } from '../queries/users';
+import { formatDate } from '../utils/formatDate';
 
-    // If the user is already followed, send a unfollow request, otherwise send a follow request
-    const handleFollowUnfollow = async () => {
-        const data = {
-        'followee_id' : user.id,
-        }
-        try {
-            await api.patch(`/user?action=${isFollowing ? 'unfollow' : 'follow'}`, data);
-        } catch (error) {
-            console.error("User follow/unfollow failed:", error.response?.data || error.message);
-        }
-    }
+export default function UserCard({ user, isFollowing }) {
+  const toggleFollow = useToggleFollow();
 
-    return (
-        <Card>
-            <CardContent>
-                <Typography gutterBottom variant="h5" component="div">
-                {user.username}
-                </Typography>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Joined on {user.created_at}
-                </Typography>
-            </CardContent>
-            <CardActions>
-                <Button size="small" onClick={handleFollowUnfollow}>{isFollowing ? 'Unfollow' : 'Follow'}</Button>            </CardActions>
-        </Card>
-    )
+  const handleClick = () => {
+    toggleFollow.mutate({ userId: user.id, follow: !isFollowing });
+  };
+
+  return (
+    <Card>
+      <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <UserAvatar username={user.username} />
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Typography fontWeight={600} noWrap>
+            {user.username}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Joined {formatDate(user.created_at)}
+          </Typography>
+        </Box>
+        <Button
+          size="small"
+          variant={isFollowing ? 'outlined' : 'contained'}
+          onClick={handleClick}
+          disabled={toggleFollow.isPending}
+        >
+          {isFollowing ? 'Unfollow' : 'Follow'}
+        </Button>
+      </CardContent>
+    </Card>
+  );
 }
-
-export default UserCard

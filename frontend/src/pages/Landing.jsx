@@ -1,13 +1,9 @@
-import Box from '@mui/material/Box';
-import TopNavbar from '../components/TopNavbar';
+import Typography from '@mui/material/Typography';
 
-const Landing = () => {
+export default function Landing() {
   return (
-    <Box sx={{ flexGrow: 1 }}>
-      <TopNavbar />
+    <Typography variant="h4" component="h1">
       Welcome to WeChirp
-    </Box>
+    </Typography>
   );
-};
-
-export default Landing;
+}
