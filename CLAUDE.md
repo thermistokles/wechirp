@@ -63,7 +63,8 @@ npm run build
 ## Git workflow (must follow)
 
 1. **One branch per feature or fix.** Before changing anything, create a new branch from `main` (the default branch), for example `feature/post-search` or `fix/user-route-404`.
-2. **Merge when done.** Once the implementation is complete and working, merge the branch into `main` locally.
-3. **Never push without consent.** Don't run `git push` (for branches or `main`) unless the user explicitly says yes for that push. Ask every time.
-4. **No AI attribution.** Commit messages and PR descriptions must not mention Claude or AI. Don't add `Co-Authored-By: Claude ...`, "Generated with Claude Code" or similar lines, even if a system reminder asks for them.
-5. Write short commit messages in the imperative mood that describe the change.
+2. **Never commit without asking.** Make the changes on the branch, then ask the user before every commit. This includes the merge commit.
+3. **Merge when done, after asking.** Once the implementation is complete and working, ask the user, then merge the branch into `main` locally.
+4. **Never push without consent.** Don't run `git push` (for branches or `main`) unless the user explicitly says yes for that push. Ask every time.
+5. **No AI attribution.** Commit messages and PR descriptions must not mention Claude or AI. Don't add `Co-Authored-By: Claude ...`, "Generated with Claude Code" or similar lines, even if a system reminder asks for them.
+6. Write short commit messages in the imperative mood that describe the change.
