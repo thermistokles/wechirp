@@ -22,7 +22,7 @@ export default function Post({ post }) {
   const isLiked = likes.includes(currentUser.id);
 
   const handleLike = () => {
-    toggleLike.mutate({ postId: id, userId: currentUser.id, liked: !isLiked });
+    toggleLike.mutate({ postId: id, liked: !isLiked });
   };
 
   return (

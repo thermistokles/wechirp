@@ -1,8 +1,7 @@
 from django.db.models import Count
+from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.response import Response
-
-from users.models import User
 
 from .models import Post, Comment
 from .serializers import PostSerializer, CommentSerializer
@@ -21,9 +20,14 @@ class PostView(generics.ListCreateAPIView):
     def patch(self, request, *args, **kwargs):
         action = request.query_params.get('action')
         post_id = request.data.get("post_id")
-        user_id = request.data.get("user_id")
-        post = Post.objects.get(id=post_id)
-        user = User.objects.get(id=user_id)
+        if post_id is None:
+            return Response(
+                {"post_id": ["This field is required."]},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        post = get_object_or_404(Post, id=post_id)
+        # Likes always belong to the logged-in user, never to an id sent by the client
+        user = request.user
 
         if action == "like":
             if post.likes.filter(id=user.id).exists():
