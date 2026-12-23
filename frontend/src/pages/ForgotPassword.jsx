@@ -8,21 +8,28 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { getErrorMessage, getFieldErrors } from '../api/errors';
+import { useFormValidation } from '../hooks/useFormValidation';
 import { useRequestPasswordReset } from '../queries/auth';
+import { email } from '../utils/validators';
+
+const rules = { email };
 
 export default function ForgotPasswordPage() {
   const resetRequest = useRequestPasswordReset();
-  const emailError = getFieldErrors(resetRequest.error).email;
+  const { errors, fieldHandlers, validate } = useFormValidation(rules);
+  const serverEmailError = getFieldErrors(resetRequest.error).email;
+  const emailError = errors.email || serverEmailError;
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (!validate(event.currentTarget)) return;
     const form = new FormData(event.currentTarget);
     resetRequest.mutate(form.get('email').trim());
   };
 
   return (
     <>
-      <Typography component="h1" variant="h5">
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
         Reset your password
       </Typography>
 
@@ -36,12 +43,18 @@ export default function ForgotPasswordPage() {
           </Button>
         </Box>
       ) : (
-        <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1, width: '100%' }}>
+        <Box
+          component="form"
+          noValidate
+          onSubmit={handleSubmit}
+          onChange={() => resetRequest.isError && resetRequest.reset()}
+          sx={{ mt: 1, width: '100%' }}
+        >
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             Enter the email address of your account and we&apos;ll send you a link to choose a new
             password.
           </Typography>
-          {resetRequest.isError && !emailError && (
+          {resetRequest.isError && !serverEmailError && (
             <Alert severity="error" sx={{ mt: 2 }}>
               {getErrorMessage(resetRequest.error)}
             </Alert>
@@ -58,6 +71,7 @@ export default function ForgotPasswordPage() {
             autoFocus
             error={Boolean(emailError)}
             helperText={emailError}
+            {...fieldHandlers('email')}
           />
           <Button
             type="submit"
@@ -66,7 +80,7 @@ export default function ForgotPasswordPage() {
             disabled={resetRequest.isPending}
             sx={{ mt: 2, mb: 2 }}
           >
-            Send reset link
+            {resetRequest.isPending ? 'Sending...' : 'Send reset link'}
           </Button>
           <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
             <Link component={RouterLink} to="/login" variant="body2">

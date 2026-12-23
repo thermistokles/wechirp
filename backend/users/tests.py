@@ -37,6 +37,14 @@ class RegisterViewTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("username", response.data)
 
+    def test_register_rejects_weak_password(self):
+        for weak in ["short1", "12345678901", "password", "newuser123"]:
+            with self.subTest(password=weak):
+                response = self.client.post(self.url, {**self.data, "password": weak}, format="json")
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("password", response.data)
+        self.assertFalse(User.objects.filter(username="newuser").exists())
+
     def test_users_list_still_requires_login(self):
         response = self.client.get("/api/users")
 

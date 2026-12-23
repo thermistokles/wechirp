@@ -17,7 +17,10 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <PublicLayout />,
-    children: [{ index: true, element: <Landing /> }],
+    children: [
+      // Logged-in users are sent to the dashboard
+      { element: <PublicOnlyRoute />, children: [{ index: true, element: <Landing /> }] },
+    ],
   },
   {
     element: <AuthLayout />,

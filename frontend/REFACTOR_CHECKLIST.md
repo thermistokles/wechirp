@@ -55,8 +55,8 @@ Branch: `refactor/frontend-ui`
 ## 3. UI and UX
 
 - [x] Pick a design direction: three columns on desktop (nav / feed ~600px / suggestions), single column on mobile
-- [ ] Landing page: hero, short pitch, Sign up / Log in calls to action
-- [ ] Login/Register polish: inline validation, loading state on submit, error messages
+- [x] Landing page: hero, short pitch, Sign up / Log in calls to action (logged-in users go to the dashboard)
+- [x] Login/Register polish: inline validation, loading state on submit, error messages (also the password reset pages; the server now checks password strength on register)
 - [x] Post card: avatar, display name, `@username`, relative time, action row with counts, hover state (no display names yet, so only the username)
 - [x] Composer: avatar, placeholder, character counter, disabled when empty, posting state (280-character limit, enforced in the frontend only)
 - [x] Comments: threaded under the post, compact style, own composer

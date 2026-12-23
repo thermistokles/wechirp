@@ -1,19 +1,42 @@
 import { Outlet } from 'react-router-dom';
-import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
-import Container from '@mui/material/Container';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import Paper from '@mui/material/Paper';
 
-// Shared frame for the login and register forms
+import Logo from '../components/Logo';
+
+// Shared frame for the sign-in, sign-up and password reset forms:
+// a card in the middle of the page on larger screens, full width on phones
 export default function AuthLayout() {
   return (
-    <Container component="main" maxWidth="xs">
-      <Box sx={{ mt: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Avatar sx={{ m: 1, bgcolor: 'primary.main' }}>
-          <LockOutlinedIcon />
-        </Avatar>
+    <Box
+      component="main"
+      sx={{
+        minHeight: '100dvh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: { xs: 'flex-start', sm: 'center' },
+        bgcolor: { xs: 'background.paper', sm: 'background.default' },
+        px: 2,
+        py: { xs: 4, sm: 6 },
+      }}
+    >
+      <Logo sx={{ color: 'primary.main', mb: 3 }} />
+      <Paper
+        variant="outlined"
+        sx={{
+          width: '100%',
+          maxWidth: 420,
+          p: { xs: 0, sm: 4 },
+          borderStyle: { xs: 'none', sm: 'solid' },
+          borderRadius: 3,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+        }}
+      >
         <Outlet />
-      </Box>
-    </Container>
+      </Paper>
+    </Box>
   );
 }

@@ -1,22 +1,25 @@
-import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { getErrorMessage, getFieldErrors } from '../api/errors';
+import PasswordField from '../components/PasswordField';
+import { useFormValidation } from '../hooks/useFormValidation';
 import { useConfirmPasswordReset } from '../queries/auth';
+import { matches, MIN_PASSWORD_LENGTH, newPassword } from '../utils/validators';
+
+const rules = { password: newPassword, confirmPassword: matches('password') };
 
 // Opened from the link in the reset email: /reset-password/:uid/:token
 export default function ResetPasswordPage() {
   const { uid, token } = useParams();
   const navigate = useNavigate();
   const resetConfirm = useConfirmPasswordReset();
-  const [passwordMismatch, setPasswordMismatch] = useState(false);
+  const { errors, fieldHandlers, validate } = useFormValidation(rules);
 
   const fieldErrors = getFieldErrors(resetConfirm.error);
   const linkError = fieldErrors.token;
@@ -28,12 +31,8 @@ export default function ResetPasswordPage() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const password = form.get('password');
-
-    const mismatch = password !== form.get('confirmPassword');
-    setPasswordMismatch(mismatch);
-    if (mismatch) return;
+    if (!validate(event.currentTarget)) return;
+    const password = new FormData(event.currentTarget).get('password');
 
     resetConfirm.mutate(
       { uid, token, password },
@@ -45,10 +44,16 @@ export default function ResetPasswordPage() {
 
   return (
     <>
-      <Typography component="h1" variant="h5">
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
         Choose a new password
       </Typography>
-      <Box component="form" onSubmit={handleSubmit} sx={{ mt: 3, width: '100%' }}>
+      <Box
+        component="form"
+        noValidate
+        onSubmit={handleSubmit}
+        onChange={() => resetConfirm.isError && resetConfirm.reset()}
+        sx={{ mt: 3, width: '100%' }}
+      >
         {linkError && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {linkError}{' '}
@@ -63,28 +68,30 @@ export default function ResetPasswordPage() {
           </Alert>
         )}
         <Stack spacing={2}>
-          <TextField
+          <PasswordField
             required
             fullWidth
             id="password"
             name="password"
             label="New password"
-            type="password"
             autoComplete="new-password"
             autoFocus
-            error={Boolean(passwordError)}
-            helperText={passwordError}
+            error={Boolean(errors.password || passwordError)}
+            helperText={
+              errors.password || passwordError || `At least ${MIN_PASSWORD_LENGTH} characters`
+            }
+            {...fieldHandlers('password')}
           />
-          <TextField
+          <PasswordField
             required
             fullWidth
             id="confirmPassword"
             name="confirmPassword"
             label="Confirm new password"
-            type="password"
             autoComplete="new-password"
-            error={passwordMismatch}
-            helperText={passwordMismatch ? 'Passwords do not match' : undefined}
+            error={Boolean(errors.confirmPassword)}
+            helperText={errors.confirmPassword}
+            {...fieldHandlers('confirmPassword')}
           />
         </Stack>
         <Button
@@ -94,7 +101,7 @@ export default function ResetPasswordPage() {
           disabled={resetConfirm.isPending}
           sx={{ mt: 3, mb: 2 }}
         >
-          Reset password
+          {resetConfirm.isPending ? 'Saving...' : 'Reset password'}
         </Button>
       </Box>
     </>

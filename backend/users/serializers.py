@@ -16,6 +16,16 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ["username", "email", "password"]
 
+    def validate(self, attrs):
+        # The same password rules as the password reset (AUTH_PASSWORD_VALIDATORS).
+        # An unsaved user lets the similarity check compare with the username and email.
+        user = User(username=attrs.get("username"), email=attrs.get("email"))
+        try:
+            validate_password(attrs["password"], user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"password": list(error.messages)})
+        return attrs
+
     def create(self, validated_data):
         user = User.objects.create_user(
             username=validated_data["username"],
