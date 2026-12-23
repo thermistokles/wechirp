@@ -55,7 +55,6 @@ npm run build
 - The frontend calls `/user`, but the backend routes are `users` and `user/<pk>/`, so follow/unfollow and the Profile fetch get 404s.
 - `Comments.jsx` hardcodes `post_id=12`.
 - `BLACKLIST_AFTER_ROTATION` is on, but `rest_framework_simplejwt.token_blacklist` is not installed.
-- The like/unlike endpoint takes `user_id` from the request body instead of using `request.user`.
 - The old `SECRET_KEY` and database password are still in git history. The secret key has been replaced, but the local database password should be changed.
 - `CommonMiddleware` is listed twice in `settings.py`.
 
