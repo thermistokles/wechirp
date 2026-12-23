@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { register } from '../api/auth';
+import { confirmPasswordReset, register, requestPasswordReset } from '../api/auth';
 import { useAuth } from '../auth/useAuth';
 
 // Variables: { username, password, remember }
@@ -19,3 +19,9 @@ export function useRegister() {
     },
   });
 }
+
+// Variables: email
+export const useRequestPasswordReset = () => useMutation({ mutationFn: requestPasswordReset });
+
+// Variables: { uid, token, password }
+export const useConfirmPasswordReset = () => useMutation({ mutationFn: confirmPasswordReset });

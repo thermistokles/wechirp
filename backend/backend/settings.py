@@ -108,7 +108,29 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    # Rate limits for views that set a throttle_scope (per client IP)
+    'DEFAULT_THROTTLE_RATES': {
+        'password_reset': '5/hour',
+        'password_reset_confirm': '10/hour',
+    },
 }
+
+# Email. By default emails are printed to the backend's console (docker compose logs backend).
+# To send real email, set EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+# and the EMAIL_* settings in .env.
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'WeChirp <noreply@localhost>')
+
+# Where the frontend runs, for links in emails (password reset)
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173')
+
+# Password reset links expire after 1 hour (in seconds)
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 SIMPLE_JWT = {
     # Increase the access token lifespan (e.g., to 30 minutes or 1 hour)

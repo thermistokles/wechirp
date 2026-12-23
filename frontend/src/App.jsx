@@ -4,10 +4,12 @@ import AppLayout from './layouts/AppLayout';
 import AuthLayout from './layouts/AuthLayout';
 import PublicLayout from './layouts/PublicLayout';
 import Dashboard from './pages/Dashboard';
+import ForgotPasswordPage from './pages/ForgotPassword';
 import Landing from './pages/Landing';
 import LoginPage from './pages/Login';
 import Profile from './pages/Profile';
 import RegisterPage from './pages/Register';
+import ResetPasswordPage from './pages/ResetPassword';
 import ProtectedRoute from './routes/ProtectedRoute';
 import PublicOnlyRoute from './routes/PublicOnlyRoute';
 
@@ -18,15 +20,19 @@ const router = createBrowserRouter([
     children: [{ index: true, element: <Landing /> }],
   },
   {
-    element: <PublicOnlyRoute />,
+    element: <AuthLayout />,
     children: [
       {
-        element: <AuthLayout />,
+        // Logged-in users are sent to the dashboard
+        element: <PublicOnlyRoute />,
         children: [
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <RegisterPage /> },
         ],
       },
+      // Open to everyone, so a reset link works whether or not someone is logged in
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password/:uid/:token', element: <ResetPasswordPage /> },
     ],
   },
   {

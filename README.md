@@ -44,17 +44,19 @@ wechirp/
 
 ## API
 
-Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration and getting a token.
+Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration, getting a token and password reset.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/register/` | Create an account |
 | POST | `/api/token/` | Log in and get access and refresh tokens |
 | POST | `/api/token/refresh/` | Refresh the access token |
+| POST | `/api/password-reset/` | Email a password reset link; body: `{ "email": ... }`. Same answer whether or not the account exists; limited to 5 requests an hour |
+| POST | `/api/password-reset/confirm/` | Set a new password; body: `{ "uid", "token", "new_password" }` from the link |
 | GET  | `/api/users` | List users |
 | PATCH | `/api/users?action=follow` / `unfollow` | Follow or unfollow; body: `{ "followee_id": <id> }` |
 | GET / POST | `/api/post` | List posts (with comment counts) / create a post |
-| PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id>, "user_id": <id> }` |
+| PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id> }` (always for the logged-in user) |
 | GET / POST | `/api/comment` | List comments (filter with `?post_id=<id>`) / add a comment; body includes `post_id` |
 
 The Django admin is at `/admin/`.

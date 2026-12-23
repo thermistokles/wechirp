@@ -50,7 +50,7 @@ Branch: `refactor/frontend-ui`
 
 - [x] `RegisterView` needs `permission_classes = [AllowAny]`, or registering returns 401
 - [x] The like/unlike endpoint should use `request.user` instead of `user_id` from the body
-- [ ] Password reset endpoint, then add "Forgot password?" back to the login page
+- [x] Password reset endpoint, then add "Forgot password?" back to the login page
 
 ## 3. UI and UX
 

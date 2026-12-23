@@ -1,4 +1,4 @@
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -15,6 +15,8 @@ import { useLogin } from '../queries/auth';
 // After a successful login, PublicOnlyRoute redirects to the dashboard
 export default function LoginPage() {
   const loginMutation = useLogin();
+  // A message from the previous page, e.g. after resetting the password
+  const notice = useLocation().state?.notice;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -32,6 +34,11 @@ export default function LoginPage() {
         Sign in
       </Typography>
       <Box component="form" onSubmit={handleSubmit} sx={{ mt: 1, width: '100%' }}>
+        {notice && !loginMutation.isError && (
+          <Alert severity="success" sx={{ mt: 2 }}>
+            {notice}
+          </Alert>
+        )}
         {loginMutation.isError && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {getErrorMessage(loginMutation.error)}
@@ -70,7 +77,10 @@ export default function LoginPage() {
         >
           Sign in
         </Button>
-        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+          <Link component={RouterLink} to="/forgot-password" variant="body2">
+            Forgot password?
+          </Link>
           <Link component={RouterLink} to="/register" variant="body2">
             Don&apos;t have an account? Sign up
           </Link>
