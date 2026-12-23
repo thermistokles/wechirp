@@ -1,0 +1,21 @@
+import { useMutation } from '@tanstack/react-query';
+import { register } from '../api/auth';
+import { useAuth } from '../auth/useAuth';
+
+// Variables: { username, password, remember }
+export function useLogin() {
+  const { login } = useAuth();
+  return useMutation({ mutationFn: login });
+}
+
+// Variables: { username, email, password }
+export function useRegister() {
+  const { login } = useAuth();
+  return useMutation({
+    mutationFn: async ({ username, email, password }) => {
+      await register({ username, email, password });
+      // Registering returns no tokens, so log in with the same details
+      await login({ username, password });
+    },
+  });
+}

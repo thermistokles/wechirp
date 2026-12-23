@@ -1,56 +1,41 @@
-import { useEffect, useState } from "react";
-import ResponsiveDrawer from '../components/Drawer';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
-import { Box} from "@mui/material";
-
-import PostForm from '../components/PostForm';
+import Composer from '../components/Composer';
 import Post from '../components/Post';
-import api from "../utils/api";
+import { useAuth } from '../auth/useAuth';
+import { useCreatePost, usePosts } from '../queries/posts';
 
-
-const Dashboard = () => {
-  const [posts, setPosts] = useState([]);
-
-  // Fetch posts on page load
-  useEffect(() => {
-    fetchPosts()
-  }, []);
-
-  // Fetch posts function
-  const fetchPosts = async () => {
-    try {
-      const response = await api.get('/post');
-
-      setPosts(response.data);
-    } catch (error) { 
-      console.error("Posts fetch failed:", error.response?.data || error.message);
-    }
-  }
-
-  const loggedInUser = JSON.parse(localStorage.getItem('user'));  
+export default function Dashboard() {
+  const { user } = useAuth();
+  const { data: posts = [] } = usePosts();
+  const createPost = useCreatePost();
 
   return (
-    <ResponsiveDrawer>
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 1,
-          p: 3,
-          // width: { sm: `calc(100% - ${drawerWidth}px)` },
-        }}
-      >
-        Welcome {loggedInUser.username}
+    <Box sx={{ maxWidth: 600, mx: 'auto' }}>
+      <Typography variant="h5" component="h1" gutterBottom>
+        Welcome, {user.username}
+      </Typography>
 
-        <PostForm />
+      <Card sx={{ mb: 3 }}>
+        <CardContent>
+          <Composer
+            placeholder="What's happening?"
+            submitLabel="Post"
+            onSubmit={createPost.mutateAsync}
+            isSubmitting={createPost.isPending}
+          />
+        </CardContent>
+      </Card>
 
-        <Box sx={{ flexGrow: 1, p: 2 }}>
-        {posts.map((post, index) => (
-            <Post key={index} {...post} />
+      <Stack spacing={2}>
+        {posts.map((post) => (
+          <Post key={post.id} post={post} />
         ))}
-        </Box>
-      </Box>
-    </ResponsiveDrawer>
+      </Stack>
+    </Box>
   );
-};
-
-export default Dashboard;
+}

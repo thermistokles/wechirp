@@ -1,71 +1,65 @@
-import { useState } from "react";
-import { Box, Card, CardContent, Typography, Avatar, IconButton } from '@mui/material';
-import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
+import { useState } from 'react';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import IconButton from '@mui/material/IconButton';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import CommentIcon from '@mui/icons-material/Comment';
+import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
 
-import Comments from "../components/Comments";
+import AuthorHeader from './AuthorHeader';
+import Comments from './Comments';
+import RichText from './RichText';
+import { useAuth } from '../auth/useAuth';
+import { useToggleLike } from '../queries/posts';
 
-import api from '../utils/api';
-
-const Post = ({ id, content, user, likes, comment_count, created_at }) => {
-  const loggedInUser = JSON.parse(localStorage.getItem('user'));
+export default function Post({ post }) {
+  const { id, content, user, likes, comment_count: commentCount, created_at: createdAt } = post;
+  const { user: currentUser } = useAuth();
+  const toggleLike = useToggleLike();
   const [showComments, setShowComments] = useState(false);
 
-  const isLiked = likes.includes(loggedInUser.id);
+  const isLiked = likes.includes(currentUser.id);
 
-  // If the post is already liked, send a dislike request, otherwise send a like request
-  const handleLike = async () => {
-    const data = {
-      'post_id' : id,
-      'user_id' : loggedInUser.id
-    }
-    try {
-      var response = null
-      if (isLiked) {
-        response = await api.patch('/post?action=unlike', data);
-      } else {
-        response = await api.patch('/post?action=like', data);
-      }
-      console.log("response: ", response)
-    } catch (error) { 
-        console.error("Posts like/unlike failed:", error.response?.data || error.message);
-    }
-  }
-
-  // If the user Clicks on comments button, the comments are shown/hidden
-  const handleShowContent = async () => {
-    setShowComments(!showComments)
-  }
+  const handleLike = () => {
+    toggleLike.mutate({ postId: id, userId: currentUser.id, liked: !isLiked });
+  };
 
   return (
-    <Card sx={{ mb: 2 }}>
+    <Card component="article">
       <CardContent>
-        <Box display="flex" alignItems="center">
-          {/* <Avatar src={avatarUrl} alt={user.name} /> */}
-          <Typography variant="body1" component="div" ml={2}>
-            {user.username}
-            <Typography variant="caption" color="text.secondary" display="block">
-              {created_at}
-            </Typography>
+        <AuthorHeader username={user.username} date={createdAt} />
+        <RichText html={content} sx={{ mt: 2 }} />
+
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 1 }}>
+          <IconButton
+            aria-label={isLiked ? 'Unlike' : 'Like'}
+            aria-pressed={isLiked}
+            color={isLiked ? 'primary' : 'default'}
+            onClick={handleLike}
+            disabled={toggleLike.isPending}
+          >
+            <ThumbUpAltIcon fontSize="small" />
+          </IconButton>
+          <Typography component="span" variant="body2">
+            {likes.length}
           </Typography>
-        </Box>
-        <Typography variant="body2" color="text.primary" mt={2}>
-          {content}
-        </Typography>
-        <Box mt={2} display="flex" alignItems="center">
-          <Typography component="span" mr={1}>{likes.length}</Typography>
-          <IconButton aria-label="like" color={isLiked ? 'primary' : 'default'} onClick={handleLike}>
-            <ThumbUpAltIcon />
+
+          <IconButton
+            aria-label="Comments"
+            aria-expanded={showComments}
+            onClick={() => setShowComments((shown) => !shown)}
+            sx={{ ml: 2 }}
+          >
+            <CommentIcon fontSize="small" />
           </IconButton>
-          <Typography component="span">{comment_count}</Typography>
-          <IconButton aria-label="comment" onClick={handleShowContent}>
-            <CommentIcon />
-          </IconButton>
-        </Box>
+          <Typography component="span" variant="body2">
+            {commentCount}
+          </Typography>
+        </Stack>
+
         {showComments && <Comments postId={id} />}
       </CardContent>
     </Card>
-  )
-};
-
-export default Post;
+  );
+}

@@ -1,0 +1,85 @@
+# Frontend UI & code quality checklist
+
+Branch: `refactor/frontend-ui`
+
+## 0. Cleanup and baseline
+
+- [x] Measure a baseline bundle size: one JS chunk of 894.8 kB (283.7 kB gzip), CSS 2.3 kB, plus 26 kB of unused Vite images
+- [ ] Lighthouse baseline for `/` and `/dashboard` (needs a browser; run it in Chrome DevTools)
+- [x] Fix the 21 ESLint errors (unused imports, `index` vars, hooks used before declaration)
+- [x] Remove Vite boilerplate: `App.css`, unused `index.css` rules, `react.svg`, `vite.svg`, `hero.png`, unused imports in `App.jsx`
+- [x] Remove unused dependencies `add` and `simple-editor`
+- [x] Set the page `<title>` to WeChirp and use a proper favicon
+- [x] Read the API base URL from `VITE_API_URL` instead of hardcoding it (add to `.env.example`)
+- [x] Remove leftover `console.log` calls and commented-out code
+
+## 1. Structure and avoiding repetition
+
+- [x] MUI theme (`ThemeProvider`): colors, typography, shape, light/dark mode; one `CssBaseline` in `main.jsx` (now in Login, Register and Drawer)
+- [x] Layouts with nested routes and `<Outlet>`: `PublicLayout` (Landing), `AuthLayout` (Login/Register share the same container, icon and heading), `AppLayout` (drawer and navbar)
+- [x] `AuthContext` / `useAuth` hook for the current user, login and logout (replaces `JSON.parse(localStorage.getItem('user'))` in Dashboard, Profile and Post)
+- [x] Protected routes: redirect to `/login` without a token, and away from `/login` when logged in
+- [x] API service modules (`api/auth.js`, `api/posts.js`, `api/comments.js`, `api/users.js`) on top of `utils/api.js`, with consistent error handling
+- [x] Token refresh on 401 in the Axios interceptor, using `refresh_token`
+- [x] Data fetching with TanStack Query (caching, refetch after mutations, loading and error states) instead of hand-written `useEffect` fetches
+- [x] One `Composer` component (Editor + submit button) used by both `PostForm` and `Comments`; `Editor` takes a `placeholder` prop
+- [x] Shared `AuthorHeader` (avatar, name, date) used by Post and a new `Comment` component
+- [x] `formatDate` / relative-time helper (dates are shown raw in Post and UserCard)
+- [x] Drawer menu as data (`{label, icon, path}`), highlight the active route, drop the four near-identical `goTo*` functions
+- [x] Use React Router `<Link>` instead of `href` (Login, Register, TopNavbar), which reload the whole page
+- [x] Replace raw `<button>` and inline `style={}` with MUI components and `sx`
+- [x] Add Prettier and format the codebase consistently
+
+## 2. Frontend bugs to fix along the way
+
+- [x] `Comments.jsx` hardcodes `post_id=12`; use `postId` and add it to the effect's dependencies
+- [x] Editor isn't cleared after submit (`setContent("")` doesn't reach Tiptap, which only reads the initial value)
+- [x] Feed doesn't update after posting, liking or commenting
+- [x] Post content is Tiptap HTML but is rendered as plain text; render it safely (sanitize, e.g. DOMPurify)
+- [x] `UserCard` `isFollowing` compares `user === user.id` (shadowed variable, always false)
+- [x] Missing or index-based `key` props (Dashboard posts, Comments list)
+- [x] Register only logs the form and navigates; call the API, add a username field, check passwords match (also needs the backend fix below)
+- [x] Login shows no error on failure; "Remember me" and "Forgot password?" do nothing ("Remember me" off now ends the session with the browser; the dead "Forgot password?" link is removed)
+- [x] Logout doesn't remove `user` from localStorage
+- [x] Drawer avatar uses a broken relative string path; mobile drawer has no button to open it
+- [x] Settings menu item goes to the dashboard (removed from the menu until there is a settings page)
+- [x] Dashboard crashes when `user` isn't in localStorage
+- [x] `/user` calls 404: the frontend now calls the backend's existing `/users` route
+
+### Backend fixes the frontend needs (separate branches)
+
+- [ ] `RegisterView` needs `permission_classes = [AllowAny]`, or registering returns 401
+- [ ] The like/unlike endpoint should use `request.user` instead of `user_id` from the body
+- [ ] Password reset endpoint, then add "Forgot password?" back to the login page
+
+## 3. UI and UX
+
+- [ ] Pick a design direction: three columns on desktop (nav / feed ~600px / suggestions), single column on mobile
+- [ ] Landing page: hero, short pitch, Sign up / Log in calls to action
+- [ ] Login/Register polish: inline validation, loading state on submit, error messages
+- [ ] Post card: avatar, display name, `@username`, relative time, action row with counts, hover state
+- [ ] Composer: avatar, placeholder, character counter, disabled when empty, posting state
+- [ ] Comments: threaded under the post, compact style, own composer
+- [ ] Profile page for one user (header, stats, posts, follow button) and a separate "who to follow" list (Profile currently lists all users)
+- [ ] Loading skeletons, empty states and error snackbars
+- [ ] Responsive layout: hamburger or bottom nav on mobile
+- [ ] Settings page, then add it back to the menu
+- [ ] Dark mode toggle, remembered across visits (the theme already follows the system setting)
+- [ ] Accessibility: labels, `aria-label`s, keyboard focus, color contrast, one `h1` per page
+
+## 4. Performance
+
+- [ ] Route-level code splitting with `React.lazy` + `Suspense` (keeps Tiptap and the app shell out of the Landing/Login bundle)
+- [ ] Load the Editor only when it's needed (comments composer when opened)
+- [ ] `React.memo` for `Post` and stable callbacks so liking one post doesn't re-render the whole feed
+- [ ] Optimistic updates for like/unlike and follow/unfollow
+- [ ] Read the user from context, not by parsing localStorage on every render
+- [ ] Pagination or infinite scroll for the feed (needs backend pagination)
+- [ ] Compress avatar images (WebP, smaller sizes) and lazy-load images
+- [ ] Compare bundle size and Lighthouse with the baseline (e.g. `rollup-plugin-visualizer`)
+
+## 5. Quality and docs
+
+- [ ] `npm run lint` and `npm run build` pass with no errors or warnings
+- [ ] Vitest + React Testing Library tests for auth flow, Post, Composer
+- [ ] Update README and CLAUDE.md for the new folder structure and env variable
