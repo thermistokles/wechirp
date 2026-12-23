@@ -17,6 +17,7 @@ export default function Dashboard() {
         <Composer
           placeholder="What's happening?"
           submitLabel="Post"
+          pendingLabel="Posting..."
           onSubmit={createPost.mutateAsync}
           isSubmitting={createPost.isPending}
         />

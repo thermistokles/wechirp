@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import CommentIcon from '@mui/icons-material/Comment';
-import ThumbUpAltIcon from '@mui/icons-material/ThumbUpAlt';
+import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutlineOutlined';
+import FavoriteIcon from '@mui/icons-material/Favorite';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 
-import AuthorHeader from './AuthorHeader';
+import ActionButton from './ActionButton';
+import AuthorLine from './AuthorLine';
 import Comments from './Comments';
 import RichText from './RichText';
+import UserAvatar from './UserAvatar';
 import { useAuth } from '../auth/useAuth';
 import { useToggleLike } from '../queries/posts';
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 export default function Post({ post }) {
   const { id, content, user, likes, comment_count: commentCount, created_at: createdAt } = post;
@@ -20,43 +23,53 @@ export default function Post({ post }) {
 
   const isLiked = likes.includes(currentUser.id);
 
-  const handleLike = () => {
-    toggleLike.mutate({ postId: id, liked: !isLiked });
-  };
-
   return (
-    <Box component="article" sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-      <AuthorHeader username={user.username} date={createdAt} />
-      <RichText html={content} sx={{ mt: 2 }} />
+    <Box
+      component="article"
+      aria-label={`Post by ${user.username}`}
+      sx={{
+        display: 'flex',
+        gap: 1.5,
+        px: 2,
+        py: 1.5,
+        borderBottom: 1,
+        borderColor: 'divider',
+        transition: 'background-color 150ms',
+        '&:hover': { bgcolor: 'action.hover' },
+      }}
+    >
+      <UserAvatar username={user.username} />
 
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 1 }}>
-        <IconButton
-          aria-label={isLiked ? 'Unlike' : 'Like'}
-          aria-pressed={isLiked}
-          color={isLiked ? 'primary' : 'default'}
-          onClick={handleLike}
-          disabled={toggleLike.isPending}
-        >
-          <ThumbUpAltIcon fontSize="small" />
-        </IconButton>
-        <Typography component="span" variant="body2">
-          {likes.length}
-        </Typography>
+      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+        <AuthorLine username={user.username} date={createdAt} />
+        <RichText html={content} sx={{ mt: 0.5 }} />
 
-        <IconButton
-          aria-label="Comments"
-          aria-expanded={showComments}
-          onClick={() => setShowComments((shown) => !shown)}
-          sx={{ ml: 2 }}
-        >
-          <CommentIcon fontSize="small" />
-        </IconButton>
-        <Typography component="span" variant="body2">
-          {commentCount}
-        </Typography>
-      </Stack>
+        <Stack direction="row" spacing={3} sx={{ mt: 1, ml: -1 }}>
+          <ActionButton
+            icon={<ChatBubbleOutlineIcon fontSize="small" />}
+            count={commentCount}
+            active={showComments}
+            activeColor="primary.main"
+            aria-label={`${showComments ? 'Hide' : 'Show'} comments (${plural(commentCount, 'comment')})`}
+            aria-expanded={showComments}
+            onClick={() => setShowComments((shown) => !shown)}
+          />
+          <ActionButton
+            icon={
+              isLiked ? <FavoriteIcon fontSize="small" /> : <FavoriteBorderIcon fontSize="small" />
+            }
+            count={likes.length}
+            active={isLiked}
+            activeColor="error.main"
+            aria-label={`${isLiked ? 'Unlike' : 'Like'} (${plural(likes.length, 'like')})`}
+            aria-pressed={isLiked}
+            onClick={() => toggleLike.mutate({ postId: id, liked: !isLiked })}
+            disabled={toggleLike.isPending}
+          />
+        </Stack>
 
-      {showComments && <Comments postId={id} />}
+        {showComments && <Comments postId={id} />}
+      </Box>
     </Box>
   );
 }

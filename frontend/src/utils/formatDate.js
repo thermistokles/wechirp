@@ -3,7 +3,11 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   year: 'numeric',
 });
-const relativeFormat = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+const monthDayFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -21,17 +25,24 @@ export function formatDate(value) {
   return date ? dateFormat.format(date) : '';
 }
 
-// "just now", "5 minutes ago", "yesterday"; the full date after a week
-export function formatRelativeTime(value) {
+// "23 Dec 2026, 14:05", for tooltips
+export function formatDateTime(value) {
+  const date = toDate(value);
+  return date ? dateTimeFormat.format(date) : '';
+}
+
+// Short time since, for feeds: "now", "12m", "5h", "3d"; then "4 Nov" ("4 Nov 2025" in other years)
+export function formatTimeAgo(value) {
   const date = toDate(value);
   if (!date) return '';
 
-  const seconds = Math.round((date.getTime() - Date.now()) / 1000);
-  const elapsed = Math.abs(seconds);
+  const elapsed = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
 
-  if (elapsed < MINUTE) return 'just now';
-  if (elapsed < HOUR) return relativeFormat.format(Math.round(seconds / MINUTE), 'minute');
-  if (elapsed < DAY) return relativeFormat.format(Math.round(seconds / HOUR), 'hour');
-  if (elapsed < WEEK) return relativeFormat.format(Math.round(seconds / DAY), 'day');
-  return dateFormat.format(date);
+  if (elapsed < MINUTE) return 'now';
+  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)}m`;
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h`;
+  if (elapsed < WEEK) return `${Math.floor(elapsed / DAY)}d`;
+  return date.getFullYear() === new Date().getFullYear()
+    ? monthDayFormat.format(date)
+    : dateFormat.format(date);
 }

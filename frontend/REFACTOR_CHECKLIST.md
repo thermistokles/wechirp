@@ -57,9 +57,9 @@ Branch: `refactor/frontend-ui`
 - [x] Pick a design direction: three columns on desktop (nav / feed ~600px / suggestions), single column on mobile
 - [ ] Landing page: hero, short pitch, Sign up / Log in calls to action
 - [ ] Login/Register polish: inline validation, loading state on submit, error messages
-- [ ] Post card: avatar, display name, `@username`, relative time, action row with counts, hover state
-- [ ] Composer: avatar, placeholder, character counter, disabled when empty, posting state
-- [ ] Comments: threaded under the post, compact style, own composer
+- [x] Post card: avatar, display name, `@username`, relative time, action row with counts, hover state (no display names yet, so only the username)
+- [x] Composer: avatar, placeholder, character counter, disabled when empty, posting state (280-character limit, enforced in the frontend only)
+- [x] Comments: threaded under the post, compact style, own composer
 - [ ] Profile page for one user (header, stats, posts, follow button) and a separate "who to follow" list (Profile currently lists all users)
 - [ ] Loading skeletons, empty states and error snackbars
 - [x] Responsive layout: hamburger or bottom nav on mobile (phone: top bar + slide-in menu; small tablet: icon-only menu)
