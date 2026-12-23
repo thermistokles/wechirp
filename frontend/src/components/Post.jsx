@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
+import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -26,40 +25,38 @@ export default function Post({ post }) {
   };
 
   return (
-    <Card component="article">
-      <CardContent>
-        <AuthorHeader username={user.username} date={createdAt} />
-        <RichText html={content} sx={{ mt: 2 }} />
+    <Box component="article" sx={{ px: 2, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+      <AuthorHeader username={user.username} date={createdAt} />
+      <RichText html={content} sx={{ mt: 2 }} />
 
-        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 1 }}>
-          <IconButton
-            aria-label={isLiked ? 'Unlike' : 'Like'}
-            aria-pressed={isLiked}
-            color={isLiked ? 'primary' : 'default'}
-            onClick={handleLike}
-            disabled={toggleLike.isPending}
-          >
-            <ThumbUpAltIcon fontSize="small" />
-          </IconButton>
-          <Typography component="span" variant="body2">
-            {likes.length}
-          </Typography>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', mt: 1 }}>
+        <IconButton
+          aria-label={isLiked ? 'Unlike' : 'Like'}
+          aria-pressed={isLiked}
+          color={isLiked ? 'primary' : 'default'}
+          onClick={handleLike}
+          disabled={toggleLike.isPending}
+        >
+          <ThumbUpAltIcon fontSize="small" />
+        </IconButton>
+        <Typography component="span" variant="body2">
+          {likes.length}
+        </Typography>
 
-          <IconButton
-            aria-label="Comments"
-            aria-expanded={showComments}
-            onClick={() => setShowComments((shown) => !shown)}
-            sx={{ ml: 2 }}
-          >
-            <CommentIcon fontSize="small" />
-          </IconButton>
-          <Typography component="span" variant="body2">
-            {commentCount}
-          </Typography>
-        </Stack>
+        <IconButton
+          aria-label="Comments"
+          aria-expanded={showComments}
+          onClick={() => setShowComments((shown) => !shown)}
+          sx={{ ml: 2 }}
+        >
+          <CommentIcon fontSize="small" />
+        </IconButton>
+        <Typography component="span" variant="body2">
+          {commentCount}
+        </Typography>
+      </Stack>
 
-        {showComments && <Comments postId={id} />}
-      </CardContent>
-    </Card>
+      {showComments && <Comments postId={id} />}
+    </Box>
   );
 }

@@ -3,24 +3,28 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import FlutterDashIcon from '@mui/icons-material/FlutterDash';
 
-// App name and icon, linking to `to`
-export default function Logo({ to = '/' }) {
+// App icon and name, linking to `to`. `compact` shows only the icon.
+export default function Logo({ to = '/', compact = false, sx }) {
   return (
     <Box
       component={RouterLink}
       to={to}
+      aria-label="WeChirp home"
       sx={{
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
         gap: 1,
         color: 'inherit',
         textDecoration: 'none',
+        ...sx,
       }}
     >
       <FlutterDashIcon />
-      <Typography variant="h6" component="span" fontWeight={700}>
-        WeChirp
-      </Typography>
+      {!compact && (
+        <Typography variant="h6" component="span" sx={{ fontWeight: 700 }}>
+          WeChirp
+        </Typography>
+      )}
     </Box>
   );
 }

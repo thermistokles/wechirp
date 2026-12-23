@@ -7,7 +7,7 @@ import Dashboard from './pages/Dashboard';
 import ForgotPasswordPage from './pages/ForgotPassword';
 import Landing from './pages/Landing';
 import LoginPage from './pages/Login';
-import Profile from './pages/Profile';
+import People from './pages/People';
 import RegisterPage from './pages/Register';
 import ResetPasswordPage from './pages/ResetPassword';
 import ProtectedRoute from './routes/ProtectedRoute';
@@ -42,7 +42,7 @@ const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: '/dashboard', element: <Dashboard /> },
-          { path: '/profile', element: <Profile /> },
+          { path: '/people', element: <People /> },
         ],
       },
     ],

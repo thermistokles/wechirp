@@ -11,7 +11,7 @@ export default function AuthorHeader({ username, date, small = false }) {
     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
       <UserAvatar username={username} size={small ? 28 : 40} />
       <Box>
-        <Typography variant="subtitle2" component="span" fontWeight={600}>
+        <Typography variant="subtitle2" component="span" sx={{ fontWeight: 600 }}>
           {username}
         </Typography>
         <Typography

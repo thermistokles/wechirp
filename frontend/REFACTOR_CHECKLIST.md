@@ -54,7 +54,7 @@ Branch: `refactor/frontend-ui`
 
 ## 3. UI and UX
 
-- [ ] Pick a design direction: three columns on desktop (nav / feed ~600px / suggestions), single column on mobile
+- [x] Pick a design direction: three columns on desktop (nav / feed ~600px / suggestions), single column on mobile
 - [ ] Landing page: hero, short pitch, Sign up / Log in calls to action
 - [ ] Login/Register polish: inline validation, loading state on submit, error messages
 - [ ] Post card: avatar, display name, `@username`, relative time, action row with counts, hover state
@@ -62,7 +62,7 @@ Branch: `refactor/frontend-ui`
 - [ ] Comments: threaded under the post, compact style, own composer
 - [ ] Profile page for one user (header, stats, posts, follow button) and a separate "who to follow" list (Profile currently lists all users)
 - [ ] Loading skeletons, empty states and error snackbars
-- [ ] Responsive layout: hamburger or bottom nav on mobile
+- [x] Responsive layout: hamburger or bottom nav on mobile (phone: top bar + slide-in menu; small tablet: icon-only menu)
 - [ ] Settings page, then add it back to the menu
 - [ ] Dark mode toggle, remembered across visits (the theme already follows the system setting)
 - [ ] Accessibility: labels, `aria-label`s, keyboard focus, color contrast, one `h1` per page

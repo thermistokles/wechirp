@@ -1,133 +1,94 @@
 import { useState } from 'react';
-import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
-import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
 import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
-import AccountBoxIcon from '@mui/icons-material/AccountBox';
-import HomeIcon from '@mui/icons-material/Home';
-import LogoutIcon from '@mui/icons-material/Logout';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import MenuIcon from '@mui/icons-material/Menu';
 
 import Logo from '../components/Logo';
-import UserAvatar from '../components/UserAvatar';
-import { useAuth } from '../auth/useAuth';
+import SideNav from '../components/SideNav';
+import WhoToFollow from '../components/WhoToFollow';
 
-const DRAWER_WIDTH = 240;
+const FEED_WIDTH = 600;
+const ASIDE_WIDTH = 350;
+const NAV_WIDTH = { sm: 88, md: 260 };
 
-const NAV_ITEMS = [
-  { label: 'Home', icon: <HomeIcon />, path: '/dashboard' },
-  { label: 'Profile', icon: <AccountBoxIcon />, path: '/profile' },
-];
-
-const drawerPaperSx = { '& .MuiDrawer-paper': { boxSizing: 'border-box', width: DRAWER_WIDTH } };
-
-// Frame for logged-in pages: top bar, side menu (a slide-in drawer on mobile) and content
+// Frame for logged-in pages, in three columns:
+//   phone:        top bar with a slide-in menu, then the content
+//   tablet:       menu (icons only below md) | content
+//   desktop (lg): menu | content (600px) | "Who to follow"
 export default function AppLayout() {
-  const { user, logout } = useAuth();
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  const closeDrawer = () => setMobileOpen(false);
-
-  // Leave the protected pages first: logging out while still on one would make
-  // ProtectedRoute redirect to /login instead. flushSync commits the new location
-  // right away rather than as a transition that the logout update would overtake.
-  const handleLogout = async () => {
-    await navigate('/', { flushSync: true });
-    logout();
-  };
-
-  const drawerContent = (
-    <>
-      <Toolbar />
-      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, py: 4 }}>
-        <UserAvatar username={user.username} size={80} />
-        <Typography fontWeight={600}>{user.username}</Typography>
-      </Box>
-      <Divider />
-      <List>
-        {NAV_ITEMS.map(({ label, icon, path }) => (
-          <ListItem key={path} disablePadding>
-            <ListItemButton
-              component={RouterLink}
-              to={path}
-              selected={pathname === path}
-              onClick={closeDrawer}
-            >
-              <ListItemIcon>{icon}</ListItemIcon>
-              <ListItemText primary={label} />
-            </ListItemButton>
-          </ListItem>
-        ))}
-        <ListItem disablePadding>
-          <ListItemButton onClick={handleLogout}>
-            <ListItemIcon>
-              <LogoutIcon />
-            </ListItemIcon>
-            <ListItemText primary="Log out" />
-          </ListItemButton>
-        </ListItem>
-      </List>
-    </>
-  );
+  const compactNav = useMediaQuery((theme) => theme.breakpoints.only('sm'));
 
   return (
-    <Box sx={{ display: 'flex' }}>
-      <AppBar
-        position="fixed"
-        sx={{ width: { sm: `calc(100% - ${DRAWER_WIDTH}px)` }, ml: { sm: `${DRAWER_WIDTH}px` } }}
-      >
+    <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: '100vh' }}>
+      {/* Phone: top bar and slide-in menu */}
+      <AppBar position="fixed" sx={{ display: { sm: 'none' } }}>
         <Toolbar>
           <IconButton
             color="inherit"
             edge="start"
             aria-label="Open menu"
             onClick={() => setMobileOpen(true)}
-            sx={{ mr: 2, display: { sm: 'none' } }}
+            sx={{ mr: 1 }}
           >
             <MenuIcon />
           </IconButton>
           <Logo to="/dashboard" />
         </Toolbar>
       </AppBar>
-
-      <Box
-        component="nav"
-        aria-label="Main"
-        sx={{ width: { sm: DRAWER_WIDTH }, flexShrink: { sm: 0 } }}
+      <Drawer
+        variant="temporary"
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        ModalProps={{ keepMounted: true }}
+        sx={{ display: { sm: 'none' }, '& .MuiDrawer-paper': { width: 280 } }}
       >
-        <Drawer
-          variant="temporary"
-          open={mobileOpen}
-          onClose={closeDrawer}
-          ModalProps={{ keepMounted: true }}
-          sx={{ display: { xs: 'block', sm: 'none' }, ...drawerPaperSx }}
-        >
-          {drawerContent}
-        </Drawer>
-        <Drawer
-          variant="permanent"
-          open
-          sx={{ display: { xs: 'none', sm: 'block' }, ...drawerPaperSx }}
-        >
-          {drawerContent}
-        </Drawer>
+        <SideNav onNavigate={() => setMobileOpen(false)} />
+      </Drawer>
+
+      {/* Tablet and up: menu column that stays in place while the content scrolls */}
+      <Box
+        component="header"
+        sx={{ display: { xs: 'none', sm: 'block' }, width: NAV_WIDTH, flexShrink: 0 }}
+      >
+        <Box sx={{ position: 'sticky', top: 0, height: '100vh' }}>
+          <SideNav compact={compactNav} />
+        </Box>
       </Box>
 
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: 3 }}>
-        {/* Spacer so content starts below the fixed top bar */}
-        <Toolbar />
+      <Box
+        component="main"
+        sx={{
+          width: '100%',
+          maxWidth: FEED_WIDTH,
+          minWidth: 0,
+          minHeight: '100vh',
+          bgcolor: 'background.paper',
+          // Side borders from tablet up (set by width so the divider colour is kept)
+          borderStyle: 'solid',
+          borderColor: 'divider',
+          borderWidth: { xs: 0, sm: '0 1px' },
+        }}
+      >
+        {/* Spacer for the phone top bar */}
+        <Toolbar sx={{ display: { sm: 'none' } }} />
         <Outlet />
+      </Box>
+
+      {/* Desktop: suggestions column */}
+      <Box
+        component="aside"
+        aria-label="Suggestions"
+        sx={{ display: { xs: 'none', lg: 'block' }, width: ASIDE_WIDTH, flexShrink: 0, px: 3 }}
+      >
+        <Box sx={{ position: 'sticky', top: 0, pt: 2 }}>
+          <WhoToFollow />
+        </Box>
       </Box>
     </Box>
   );
