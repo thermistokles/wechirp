@@ -67,6 +67,8 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 - `BLACKLIST_AFTER_ROTATION` is on, but `rest_framework_simplejwt.token_blacklist` is not installed.
 - The old `SECRET_KEY` and database password are still in git history. The secret key has been replaced, but the local database password should be changed.
 - `CommonMiddleware` is listed twice in `settings.py`.
+- The 280-character post limit is only enforced in the frontend (`Composer`); the backend accepts posts and comments of any length.
+- Post and comment content is Tiptap HTML, stored as sent. Only the frontend sanitizes it, when rendering (DOMPurify in `src/utils/sanitizeHtml.js`), so any other client must sanitize it too.
 
 ## Git workflow (must follow)
 
