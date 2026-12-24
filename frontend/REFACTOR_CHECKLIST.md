@@ -80,6 +80,6 @@ Branch: `refactor/frontend-ui`
 
 ## 5. Quality and docs
 
-- [ ] `npm run lint` and `npm run build` pass with no errors or warnings
-- [ ] Vitest + React Testing Library tests for auth flow, Post, Composer
-- [ ] Update README and CLAUDE.md for the new folder structure and env variable
+- [x] `npm run lint` and `npm run build` pass with no errors or warnings (React and React Router now have their own chunk, which brings every chunk under Vite's 500 kB warning)
+- [x] Vitest + React Testing Library tests for auth flow, Post, Composer (29 tests, `npm test`; a fake API replaces the Axios adapter, so the real request and token refresh code runs. Found and fixed: logging out could land on the login page instead of the landing page)
+- [x] Update README and CLAUDE.md for the new folder structure and env variable

@@ -18,4 +18,10 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  {
+    // Not component modules, so Fast Refresh doesn't need them to export only components:
+    // the route list (it declares the lazy pages) and the test helpers
+    files: ['src/routes/routes.jsx', 'src/test/**', '**/*.test.{js,jsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ]);

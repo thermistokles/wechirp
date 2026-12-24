@@ -1,4 +1,4 @@
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
@@ -46,15 +46,6 @@ const navItems = (userId) => [
 export default function SideNav({ compact = false, onNavigate }) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-
-  // Leave the protected pages first: logging out while still on one would make
-  // ProtectedRoute redirect to /login instead. flushSync commits the new location
-  // right away rather than as a transition that the logout update would overtake.
-  const handleLogout = async () => {
-    await navigate('/', { flushSync: true });
-    logout();
-  };
 
   return (
     <Box
@@ -127,7 +118,7 @@ export default function SideNav({ compact = false, onNavigate }) {
           </>
         )}
         <Tooltip title="Log out" placement={compact ? 'right' : 'top'}>
-          <IconButton aria-label="Log out" onClick={handleLogout}>
+          <IconButton aria-label="Log out" onClick={logout}>
             <LogoutIcon />
           </IconButton>
         </Tooltip>
