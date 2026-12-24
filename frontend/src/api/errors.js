@@ -17,13 +17,20 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
 }
 
 // DRF validation errors by field, e.g. { username: "A user with that username already exists." }
+// Several messages for one field are joined into one string.
 export function getFieldErrors(error) {
   const data = error?.response?.data;
   if (!data || typeof data !== 'object') return {};
 
   return Object.fromEntries(
     Object.entries(data)
-      .map(([field, messages]) => [field, [messages].flat()[0]])
-      .filter(([, message]) => typeof message === 'string'),
+      .map(([field, messages]) => [
+        field,
+        [messages]
+          .flat()
+          .filter((message) => typeof message === 'string')
+          .join(' '),
+      ])
+      .filter(([, message]) => message),
   );
 }

@@ -1,30 +1,100 @@
-import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
+import { Link as RouterLink, useParams } from 'react-router-dom';
+import Button from '@mui/material/Button';
+import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined';
+import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
 
-import UserCard from '../components/UserCard';
 import { useAuth } from '../auth/useAuth';
-import { useUsers } from '../queries/users';
+import EmptyState from '../components/EmptyState';
+import ErrorState from '../components/ErrorState';
+import FollowButton from '../components/FollowButton';
+import PageHeader from '../components/PageHeader';
+import PostList from '../components/PostList';
+import ProfileHeader, { ProfileHeaderSkeleton } from '../components/ProfileHeader';
+import { useUserPosts } from '../queries/posts';
+import { usePeople, useUser } from '../queries/users';
 
-// For now this lists the other users so they can be followed (see checklist part 3)
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+// /users/:userId: one user's profile and their posts
 export default function Profile() {
+  const userId = Number(useParams().userId);
   const { user: currentUser } = useAuth();
-  const { data: users = [] } = useUsers();
+  const profileQuery = useUser(userId);
+  const postsQuery = useUserPosts(userId);
+  const { followingIds } = usePeople();
 
-  // The login response has no follow list, so read it from the current user's entry
-  const following = users.find((user) => user.id === currentUser.id)?.following ?? [];
-  const otherUsers = users.filter((user) => user.id !== currentUser.id);
+  const isOwnProfile = userId === currentUser.id;
+  const profile = profileQuery.data;
+
+  if (profileQuery.isError) {
+    const notFound = profileQuery.error.response?.status === 404;
+    return (
+      <>
+        <PageHeader title="Profile" showBack />
+        {notFound ? (
+          <EmptyState
+            icon={<PersonOffOutlined />}
+            title="This account doesn't exist"
+            description="It may have been deleted, or the link is wrong."
+            action={
+              <Button component={RouterLink} to="/people" variant="outlined">
+                Find people
+              </Button>
+            }
+          />
+        ) : (
+          <ErrorState title="Couldn't load this profile" query={profileQuery} />
+        )}
+      </>
+    );
+  }
 
   return (
-    <Box sx={{ maxWidth: 600, mx: 'auto' }}>
-      <Typography variant="h5" component="h1" gutterBottom>
-        People
-      </Typography>
-      <Stack spacing={2}>
-        {otherUsers.map((user) => (
-          <UserCard key={user.id} user={user} isFollowing={following.includes(user.id)} />
-        ))}
-      </Stack>
-    </Box>
+    <>
+      <PageHeader
+        title={profile?.username ?? 'Profile'}
+        subtitle={profile && plural(profile.posts_count, 'post')}
+        showBack
+      />
+
+      {profile ? (
+        <ProfileHeader
+          profile={profile}
+          action={
+            isOwnProfile ? (
+              <Button component={RouterLink} to="/settings" variant="outlined" size="small">
+                Edit profile
+              </Button>
+            ) : (
+              <FollowButton userId={userId} isFollowing={followingIds.includes(userId)} />
+            )
+          }
+        />
+      ) : (
+        <ProfileHeaderSkeleton />
+      )}
+
+      <PostList
+        query={postsQuery}
+        emptyState={
+          <EmptyState
+            icon={<ChatBubbleOutlineOutlined />}
+            title={isOwnProfile ? "You haven't posted yet" : 'No posts yet'}
+            description={
+              isOwnProfile
+                ? 'Your posts will show up here.'
+                : `When ${profile?.username ?? 'they'} posts, it will show up here.`
+            }
+            action={
+              isOwnProfile && (
+                <Button component={RouterLink} to="/dashboard" variant="outlined">
+                  Write a post
+                </Button>
+              )
+            }
+          />
+        }
+      />
+    </>
   );
 }

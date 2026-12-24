@@ -2,7 +2,7 @@
 
 A small Twitter-style social app. Users can sign up, write short posts ("chirps"), like posts, comment on them, and follow other users.
 
-> **Status:** work in progress. See [TODOs.md](TODOs.md) for the roadmap.
+> **Status:** work in progress. See the [Roadmap](#roadmap) below.
 
 ## Tech stack
 
@@ -10,7 +10,8 @@ A small Twitter-style social app. Users can sign up, write short posts ("chirps"
 |----------|------|
 | Backend  | Django 4.2, Django REST Framework, SimpleJWT (JWT auth), django-cors-headers |
 | Database | PostgreSQL (`psycopg2-binary`) |
-| Frontend | React 19, Vite, React Router, MUI (Material UI), Tiptap rich-text editor, Axios |
+| Frontend | React 19, Vite, React Router, MUI (Material UI), TanStack Query, Tiptap rich-text editor, Axios, DOMPurify |
+| Tests    | Django's test runner (backend); Vitest and React Testing Library (frontend) |
 
 ## Project structure
 
@@ -22,19 +23,30 @@ wechirp/
 │   └── posts/          # App: posts, comments, likes
 └── frontend/           # React + Vite single-page app
     └── src/
-        ├── pages/      # Landing, Login, Register, Dashboard, Profile
-        ├── components/ # Post, PostForm, Comments, Editor, Drawer, TopNavbar, UserCard
-        └── utils/api.js  # Axios instance that attaches the JWT
+        ├── main.jsx        # Providers: theme, TanStack Query, auth
+        ├── App.jsx         # The router
+        ├── routes/         # Route list (pages load lazily, loaders prefetch their data), ProtectedRoute, PublicOnlyRoute
+        ├── layouts/        # RootLayout (loading bar), PublicLayout (landing), AuthLayout (forms), AppLayout (menu, feed, suggestions)
+        ├── pages/          # Landing, Login, Register, ForgotPassword, ResetPassword,
+        │                   # Dashboard, People, Profile, Settings
+        ├── components/     # Post, PostList, Composer, Editor, Comments, SideNav, ...
+        ├── auth/           # AuthProvider and useAuth (current user, login, logout), token storage
+        ├── api/            # One module per backend area (auth, posts, comments, users, account)
+        ├── queries/        # TanStack Query hooks: caching, infinite feed, optimistic likes and follows
+        ├── hooks/          # Form validation, page title, focus after navigation, theme mode
+        ├── utils/api.js    # The shared Axios instance: adds the JWT, refreshes it on 401
+        └── test/           # Test setup, fake API and render helpers
 ```
 
 ## Features
 
-- Register, and log in with JWT access and refresh tokens
-- Create posts with a rich-text editor
-- Like and unlike posts
+- Register, and log in with JWT access and refresh tokens ("Remember me", password reset by email)
+- Create posts with a rich-text editor (280 characters)
+- An infinite-scrolling feed, newest first
+- Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
 - Comment on posts
-- Follow and unfollow users
-- Profile page (in progress)
+- Profile pages with follower, following and post counts
+- Settings: email, bio, password, and light/dark theme
 
 ### Data model
 
@@ -44,17 +56,22 @@ wechirp/
 
 ## API
 
-Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration and getting a token.
+Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration, getting a token and password reset.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/register/` | Create an account |
 | POST | `/api/token/` | Log in and get access and refresh tokens |
 | POST | `/api/token/refresh/` | Refresh the access token |
+| POST | `/api/password-reset/` | Email a password reset link; body: `{ "email": ... }`. Same answer whether or not the account exists; limited to 5 requests an hour |
+| POST | `/api/password-reset/confirm/` | Set a new password; body: `{ "uid", "token", "new_password" }` from the link |
 | GET  | `/api/users` | List users |
 | PATCH | `/api/users?action=follow` / `unfollow` | Follow or unfollow; body: `{ "followee_id": <id> }` |
-| GET / POST | `/api/post` | List posts (with comment counts) / create a post |
-| PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id>, "user_id": <id> }` |
+| GET  | `/api/user/<id>/` | One user's profile: username, bio, join date, follower, following and post counts |
+| GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (160 characters at most) |
+| POST | `/api/password/change/` | Change your password; body: `{ "current_password", "new_password" }`; limited to 10 requests an hour |
+| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post |
+| PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id> }` (always for the logged-in user) |
 | GET / POST | `/api/comment` | List comments (filter with `?post_id=<id>`) / add a comment; body includes `post_id` |
 
 The Django admin is at `/admin/`.
@@ -130,20 +147,19 @@ Frontend:
 cd frontend
 npm install
 npm run dev                         # http://localhost:5173
+npm test                            # Vitest, once (npm run test:watch to re-run on changes)
+npm run lint
+npm run format                      # Prettier (npm run format:check only checks)
+npm run build                       # production build in dist/
+npm run analyze                     # build, plus dist/stats.html: what's in each chunk
 ```
 
-The frontend expects the API at `http://localhost:8000/api` (set in `frontend/src/utils/api.js`). The backend only accepts cross-origin (CORS) requests from `http://localhost:5173`.
+The frontend reads the API's address from `VITE_API_URL` in the root `.env` (default `http://localhost:8000/api`). The backend only accepts cross-origin (CORS) requests from `http://localhost:5173`.
 
 ## Roadmap
 
-From [TODOs.md](TODOs.md):
-
-- Comments and follow logic
-- Frontend state stores
 - Feed filtered by the users you follow
 - Search for posts and users
-- Profile and settings pages
-- Rework the drawer into top-nav and side-nav components
 
 ## License
 

@@ -4,16 +4,21 @@ Context and rules for Claude Code sessions in this repository.
 
 ## Project
 
-wechirp is a Twitter-style social media app. Users register, log in (JWT), write posts, like and unlike them, comment on them, and follow other users. It is a work in progress: see [TODOs.md](TODOs.md) for the roadmap and [README.md](README.md) for the API and setup.
+wechirp is a Twitter-style social media app. Users register, log in (JWT), write posts, like and unlike them, comment on them, and follow other users. It is a work in progress: see [README.md](README.md) for the API, setup and roadmap.
 
 - **backend/**: Django 4.2 + Django REST Framework + SimpleJWT, connected to a shared PostgreSQL database (configured in `.env`)
   - `backend/backend/`: settings and root URLs (`/admin/`, `/api/`); both apps' URLs are included under `/api/`
   - `backend/users/`: the custom `User` model, register/login (JWT), follow/unfollow
   - `backend/posts/`: `Post`, `Comment` and likes; points at the user model through `settings.AUTH_USER_MODEL`
-- **frontend/**: React 19 + Vite + React Router + MUI + Tiptap editor + Axios
-  - `src/pages/`: Landing, Login, Register, Dashboard, Profile
-  - `src/components/`: Post, PostForm, Comments, Editor, Drawer, TopNavbar, UserCard
-  - `src/utils/api.js`: the shared Axios instance (base URL `http://localhost:8000/api`, adds the `Bearer` token from `localStorage.access_token`)
+- **frontend/**: React 19 + Vite + React Router + MUI + TanStack Query + Tiptap editor + Axios; tests with Vitest + React Testing Library
+  - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
+  - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
+  - `src/pages/`: Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, People, Profile, Settings
+  - `src/components/`: Post (memoized), PostList (infinite scroll), Composer, Editor (lazy, Tiptap), Comments, SideNav, ...
+  - `src/auth/`: `AuthProvider` / `useAuth` (current user, login, logout); `tokenStorage.js` is the only code that touches the stored session
+  - `src/api/`: request functions per backend area; `src/queries/`: TanStack Query hooks that use them
+  - `src/utils/api.js`: the shared Axios instance (base URL from `VITE_API_URL`, adds the `Bearer` token, refreshes it on 401)
+  - `src/test/`: Vitest setup, a fake API (replaces the Axios adapter) and render helpers
 
 ## Commands
 
@@ -32,8 +37,10 @@ python manage.py test
 # Frontend (from frontend/)
 npm install
 npm run dev                       # http://localhost:5173
+npm test                          # Vitest
 npm run lint
 npm run build
+npm run analyze                   # build + dist/stats.html (bundle contents)
 ```
 
 ## Conventions
@@ -45,18 +52,23 @@ npm run build
 - Posts and users have a `deleted` soft-delete flag. Prefer setting it over hard deletes.
 - CORS only allows `http://localhost:5173`. If the frontend port changes, update `CORS_ALLOWED_ORIGINS`.
 - Frontend API calls go through `src/utils/api.js`. Don't create new Axios instances.
+- Frontend data fetching uses TanStack Query hooks in `src/queries/`, not `useEffect` fetches. Mutations that change shared data update or invalidate the matching query keys (`postKeys`, `userKeys`, `commentKeys`).
+- Read the current user with `useAuth()`, never from `localStorage` directly.
+- `GET /api/post` is cursor-paginated (`{ next, previous, results }`); the frontend reads it with `useInfiniteQuery`.
+- Frontend tests fake the backend with `mockApi()` from `src/test/fakeApi.js`; they never call a real server.
 - Add a migration whenever you change a model.
 - Configuration comes from the git-ignored `.env` in the repo root (template: `.env.example`), loaded by `python-dotenv` in `settings.py`. Never hardcode secrets; add new settings to `.env.example` too.
 - Database: the project uses a shared PostgreSQL database, so there is no database container. Migrations and data changes affect everyone using it. Never reset, drop or flush it without asking the user.
+- Backend tests: the shared database user can't create a test database, so `manage.py test` fails against it. Run them with a settings module that points `DATABASES` at SQLite (e.g. a temporary file outside the repo that does `from backend.settings import *`).
 - Docker: the backend container uses `network_mode: host`, so `POSTGRES_HOST` in `.env` works the same in Docker and locally. It runs `migrate` on every start. After changing `requirements.txt` or `package.json`, rebuild with `docker compose up --build -V`.
 
-## Known issues (as of 2026-12-21)
+## Known issues (as of 2026-12-24)
 
-- The frontend calls `/user`, but the backend routes are `users` and `user/<pk>/`, so follow/unfollow and the Profile fetch get 404s.
-- `Comments.jsx` hardcodes `post_id=12`.
 - `BLACKLIST_AFTER_ROTATION` is on, but `rest_framework_simplejwt.token_blacklist` is not installed.
 - The old `SECRET_KEY` and database password are still in git history. The secret key has been replaced, but the local database password should be changed.
 - `CommonMiddleware` is listed twice in `settings.py`.
+- The 280-character post limit is only enforced in the frontend (`Composer`); the backend accepts posts and comments of any length.
+- Post and comment content is Tiptap HTML, stored as sent. Only the frontend sanitizes it, when rendering (DOMPurify in `src/utils/sanitizeHtml.js`), so any other client must sanitize it too.
 
 ## Git workflow (must follow)
 

@@ -39,6 +39,11 @@ export const tokenStorage = {
     store.setItem(USER_KEY, JSON.stringify(user));
   },
 
+  // After the user changes their account details, e.g. their email
+  setUser(user) {
+    currentStore().setItem(USER_KEY, JSON.stringify(user));
+  },
+
   // After a token refresh. The backend rotates refresh tokens, so store the new one if sent.
   setTokens({ access, refresh }) {
     const store = currentStore();

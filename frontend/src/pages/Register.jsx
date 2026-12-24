@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -9,14 +8,26 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
 import { getErrorMessage, getFieldErrors } from '../api/errors';
+import PasswordField from '../components/PasswordField';
+import { useFormValidation } from '../hooks/useFormValidation';
 import { useRegister } from '../queries/auth';
+import { email, matches, MIN_PASSWORD_LENGTH, newPassword, username } from '../utils/validators';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const SERVER_FIELDS = ['username', 'email', 'password'];
 
+const rules = {
+  username,
+  email,
+  password: newPassword,
+  confirmPassword: matches('password'),
+};
+
 // After registering, the user is logged in and PublicOnlyRoute redirects to the dashboard
 export default function RegisterPage() {
+  usePageTitle('Create your account');
   const registerMutation = useRegister();
-  const [passwordMismatch, setPasswordMismatch] = useState(false);
+  const { errors, fieldHandlers, validate } = useFormValidation(rules);
 
   const serverErrors = getFieldErrors(registerMutation.error);
   const hasFieldError = SERVER_FIELDS.some((field) => serverErrors[field]);
@@ -25,36 +36,47 @@ export default function RegisterPage() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (!validate(event.currentTarget)) return;
+
     const form = new FormData(event.currentTarget);
-    const password = form.get('password');
-
-    const mismatch = password !== form.get('confirmPassword');
-    setPasswordMismatch(mismatch);
-    if (mismatch) return;
-
     registerMutation.mutate({
       username: form.get('username').trim(),
       email: form.get('email').trim(),
-      password,
+      password: form.get('password'),
     });
   };
 
-  // Common props for each field: shows its server error, if any
-  const fieldProps = (name) => ({
-    name,
-    id: name,
-    required: true,
-    fullWidth: true,
-    error: Boolean(serverErrors[name]),
-    helperText: serverErrors[name],
-  });
+  // Typing again hides the server's errors from the last attempt
+  const clearServerErrors = () => {
+    if (registerMutation.isError) registerMutation.reset();
+  };
+
+  // Common props for each field: the browser check's error first, then the server's
+  const fieldProps = (name, hint) => {
+    const message = errors[name] || serverErrors[name];
+    return {
+      name,
+      id: name,
+      required: true,
+      fullWidth: true,
+      error: Boolean(message),
+      helperText: message || hint,
+      ...fieldHandlers(name),
+    };
+  };
 
   return (
     <>
-      <Typography component="h1" variant="h5">
-        Sign up
+      <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }}>
+        Create your account
       </Typography>
-      <Box component="form" onSubmit={handleSubmit} sx={{ mt: 3, width: '100%' }}>
+      <Box
+        component="form"
+        noValidate
+        onSubmit={handleSubmit}
+        onChange={clearServerErrors}
+        sx={{ mt: 3, width: '100%' }}
+      >
         {generalError && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {generalError}
@@ -62,7 +84,7 @@ export default function RegisterPage() {
         )}
         <Stack spacing={2}>
           <TextField
-            {...fieldProps('username')}
+            {...fieldProps('username', 'Letters, numbers and @ . + - _')}
             label="Username"
             autoComplete="username"
             autoFocus
@@ -73,38 +95,33 @@ export default function RegisterPage() {
             type="email"
             autoComplete="email"
           />
-          <TextField
-            {...fieldProps('password')}
+          <PasswordField
+            {...fieldProps('password', `At least ${MIN_PASSWORD_LENGTH} characters`)}
             label="Password"
-            type="password"
             autoComplete="new-password"
           />
-          <TextField
-            name="confirmPassword"
-            id="confirmPassword"
-            required
-            fullWidth
+          <PasswordField
+            {...fieldProps('confirmPassword')}
             label="Confirm password"
-            type="password"
             autoComplete="new-password"
-            error={passwordMismatch}
-            helperText={passwordMismatch ? 'Passwords do not match' : undefined}
           />
         </Stack>
         <Button
           type="submit"
           fullWidth
           variant="contained"
+          size="large"
           disabled={registerMutation.isPending}
           sx={{ mt: 3, mb: 2 }}
         >
-          Sign up
+          {registerMutation.isPending ? 'Creating account...' : 'Sign up'}
         </Button>
-        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
-          <Link component={RouterLink} to="/login" variant="body2">
-            Already have an account? Sign in
+        <Typography variant="body2" sx={{ textAlign: 'center' }}>
+          Already have an account?{' '}
+          <Link component={RouterLink} to="/login">
+            Sign in
           </Link>
-        </Stack>
+        </Typography>
       </Box>
     </>
   );

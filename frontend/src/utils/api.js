@@ -22,7 +22,7 @@ export const setSessionExpiredHandler = (handler) => {
 };
 
 // Requests that must not trigger a token refresh
-const AUTH_URLS = ['/token/', '/register/'];
+const AUTH_URLS = ['/token/', '/register/', '/password-reset/'];
 
 // Several requests can fail with 401 at once: they all wait for the same refresh
 let refreshPromise = null;
