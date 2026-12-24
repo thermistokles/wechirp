@@ -11,6 +11,8 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .emails import send_password_reset_email
 from .models import User
 from .serializers import (
+    CurrentUserSerializer,
+    PasswordChangeSerializer,
     MyTokenObtainPairSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
@@ -70,6 +72,30 @@ class UserDetailView(generics.RetrieveAPIView):
             followers_count=Count('followers', distinct=True),
             following_count=Count('following', distinct=True),
         )
+
+
+class CurrentUserView(generics.RetrieveUpdateAPIView):
+    """GET/PATCH /api/user/me/: the logged-in user's own email and bio."""
+
+    serializer_class = CurrentUserSerializer
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_object(self):
+        return self.request.user
+
+
+class PasswordChangeView(generics.GenericAPIView):
+    """POST /api/password/change/: needs the current password. Other sessions stay logged in."""
+
+    serializer_class = PasswordChangeSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_change"
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"detail": "Your password has been changed."}, status=status.HTTP_200_OK)
 
 
 class MyTokenObtainPairView(TokenObtainPairView):

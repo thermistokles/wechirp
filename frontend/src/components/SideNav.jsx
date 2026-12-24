@@ -15,6 +15,8 @@ import PeopleIcon from '@mui/icons-material/People';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
 import PersonIcon from '@mui/icons-material/Person';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
+import SettingsIcon from '@mui/icons-material/Settings';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
 import Logo from './Logo';
 import UserAvatar from './UserAvatar';
@@ -31,9 +33,15 @@ const navItems = (userId) => [
     icon: <PersonOutlineIcon />,
     activeIcon: <PersonIcon />,
   },
+  {
+    label: 'Settings',
+    path: '/settings',
+    icon: <SettingsOutlinedIcon />,
+    activeIcon: <SettingsIcon />,
+  },
 ];
 
-// Main menu: logo, page links, and the current user with a logout button.
+// Main menu: logo, page links, and the current user with theme and logout buttons.
 // compact: icons only (small tablets). onNavigate: called after a link is clicked.
 export default function SideNav({ compact = false, onNavigate }) {
   const { user, logout } = useAuth();
@@ -99,7 +107,15 @@ export default function SideNav({ compact = false, onNavigate }) {
 
       <Box sx={{ flexGrow: 1 }} />
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: compact ? 0 : 1 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: compact ? 'column' : 'row',
+          alignItems: 'center',
+          gap: compact ? 0.5 : 1,
+          px: compact ? 0 : 1,
+        }}
+      >
         {!compact && (
           <>
             <UserAvatar username={user.username} />

@@ -208,3 +208,105 @@ class UserDetailTests(APITestCase):
         self.client.force_authenticate(None)
 
         self.assertEqual(self.client.get(f"/api/user/{self.alice.id}/").status_code, 401)
+
+
+class CurrentUserTests(APITestCase):
+    url = "/api/user/me/"
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="alice", email="alice@example.com", password="pass", bio="Old bio"
+        )
+        User.objects.create_user(username="bob", email="bob@example.com", password="pass")
+        self.client.force_authenticate(self.user)
+
+    def test_get_own_account(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["email"], "alice@example.com")
+        self.assertEqual(response.data["bio"], "Old bio")
+
+    def test_update_bio_and_email(self):
+        response = self.client.patch(
+            self.url, {"bio": "New bio", "email": "alice@new.example.com"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.bio, "New bio")
+        self.assertEqual(self.user.email, "alice@new.example.com")
+
+    def test_username_is_read_only(self):
+        self.client.patch(self.url, {"username": "mallory"}, format="json")
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, "alice")
+
+    def test_bio_too_long(self):
+        response = self.client.patch(self.url, {"bio": "x" * 161}, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("bio", response.data)
+
+    def test_email_used_by_another_account(self):
+        response = self.client.patch(self.url, {"email": "BOB@example.com"}, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("email", response.data)
+
+    def test_keeping_own_email_is_fine(self):
+        response = self.client.patch(self.url, {"email": "alice@example.com"}, format="json")
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_put_not_allowed(self):
+        response = self.client.put(self.url, {"email": "a@b.co", "bio": ""}, format="json")
+
+        self.assertEqual(response.status_code, 405)
+
+
+class PasswordChangeTests(APITestCase):
+    url = "/api/password/change/"
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="alice", password="old-Pass-123")
+        self.client.force_authenticate(self.user)
+
+    def test_change_password(self):
+        response = self.client.post(
+            self.url,
+            {"current_password": "old-Pass-123", "new_password": "a-new-Strong-pass-42"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("a-new-Strong-pass-42"))
+
+    def test_wrong_current_password(self):
+        response = self.client.post(
+            self.url,
+            {"current_password": "nope", "new_password": "a-new-Strong-pass-42"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("current_password", response.data)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("old-Pass-123"))
+
+    def test_weak_new_password(self):
+        response = self.client.post(
+            self.url, {"current_password": "old-Pass-123", "new_password": "123"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("new_password", response.data)
+
+    def test_requires_login(self):
+        self.client.force_authenticate(None)
+
+        response = self.client.post(self.url, {}, format="json")
+
+        self.assertEqual(response.status_code, 401)

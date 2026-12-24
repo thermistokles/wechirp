@@ -61,7 +61,11 @@ export default function Profile() {
         <ProfileHeader
           profile={profile}
           action={
-            !isOwnProfile && (
+            isOwnProfile ? (
+              <Button component={RouterLink} to="/settings" variant="outlined" size="small">
+                Edit profile
+              </Button>
+            ) : (
               <FollowButton userId={userId} isFollowing={followingIds.includes(userId)} />
             )
           }

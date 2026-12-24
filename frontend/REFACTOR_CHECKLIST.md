@@ -63,8 +63,8 @@ Branch: `refactor/frontend-ui`
 - [x] Profile page for one user (header, stats, posts, follow button) and a separate "who to follow" list (Profile currently lists all users) (`/users/:id`, new `GET /api/user/<id>/` and `GET /api/post?user_id=`)
 - [x] Loading skeletons, empty states and error snackbars (first-load failures show an error with Try again; failed actions and refreshes show a snackbar)
 - [x] Responsive layout: hamburger or bottom nav on mobile (phone: top bar + slide-in menu; small tablet: icon-only menu)
-- [ ] Settings page, then add it back to the menu
-- [ ] Dark mode toggle, remembered across visits (the theme already follows the system setting)
+- [x] Settings page, then add it back to the menu (profile email and bio, theme, change password)
+- [x] Dark mode toggle, remembered across visits (the theme already follows the system setting) (menu button plus System / Light / Dark in Settings; applied before the app loads, so no white flash)
 - [ ] Accessibility: labels, `aria-label`s, keyboard focus, color contrast, one `h1` per page
 
 ## 4. Performance

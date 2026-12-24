@@ -26,6 +26,15 @@ export function AuthProvider({ children }) {
     queryClient.clear();
   }, [queryClient]);
 
+  // Merges changed account details (e.g. a new email) into the stored user
+  const updateUser = useCallback((changes) => {
+    setUser((current) => {
+      const next = { ...current, ...changes };
+      tokenStorage.setUser(next);
+      return next;
+    });
+  }, []);
+
   // Log out when the API can no longer refresh the session
   useEffect(() => {
     setSessionExpiredHandler(logout);
@@ -33,8 +42,8 @@ export function AuthProvider({ children }) {
   }, [logout]);
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: Boolean(user), login, logout }),
-    [user, login, logout],
+    () => ({ user, isAuthenticated: Boolean(user), login, logout, updateUser }),
+    [user, login, logout, updateUser],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

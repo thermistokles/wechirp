@@ -64,6 +64,51 @@ class UserProfileSerializer(serializers.ModelSerializer):
         fields = ('id', 'username', 'bio', 'created_at', 'followers_count', 'following_count')
 
 
+class CurrentUserSerializer(serializers.ModelSerializer):
+    """The logged-in user's own account, for the settings page. Username and dates are read-only."""
+
+    BIO_MAX_LENGTH = 160
+
+    email = serializers.EmailField()
+    bio = serializers.CharField(allow_blank=True, max_length=BIO_MAX_LENGTH, required=False)
+
+    class Meta:
+        model = User
+        fields = ('id', 'username', 'email', 'bio', 'created_at')
+        read_only_fields = ('id', 'username', 'created_at')
+
+    def validate_email(self, value):
+        # Password reset emails go to every account with the address, so don't let
+        # an account take an address that another one already uses
+        taken = User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists()
+        if taken:
+            raise serializers.ValidationError("Another account already uses this email address.")
+        return value
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_current_password(self, value):
+        if not self.context["request"].user.check_password(value):
+            raise serializers.ValidationError("Your current password is incorrect.")
+        return value
+
+    def validate(self, attrs):
+        try:
+            validate_password(attrs["new_password"], self.context["request"].user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({"new_password": list(error.messages)})
+        return attrs
+
+    def save(self):
+        user = self.context["request"].user
+        user.set_password(self.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        return user
+
+
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 

@@ -40,5 +40,11 @@ export function useFormValidation(rules) {
     return Object.values(next).every((message) => !message);
   };
 
-  return { errors, fieldHandlers, validate };
+  // Forgets all errors and touched fields, e.g. after the form was sent and cleared
+  const reset = () => {
+    touched.current.clear();
+    setErrors({});
+  };
+
+  return { errors, fieldHandlers, validate, reset };
 }

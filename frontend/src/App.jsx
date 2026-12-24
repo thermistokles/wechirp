@@ -11,6 +11,7 @@ import People from './pages/People';
 import Profile from './pages/Profile';
 import RegisterPage from './pages/Register';
 import ResetPasswordPage from './pages/ResetPassword';
+import Settings from './pages/Settings';
 import ProtectedRoute from './routes/ProtectedRoute';
 import PublicOnlyRoute from './routes/PublicOnlyRoute';
 
@@ -48,6 +49,7 @@ const router = createBrowserRouter([
           { path: '/dashboard', element: <Dashboard /> },
           { path: '/people', element: <People /> },
           { path: '/users/:userId', element: <Profile /> },
+          { path: '/settings', element: <Settings /> },
         ],
       },
     ],

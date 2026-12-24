@@ -55,7 +55,10 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | POST | `/api/password-reset/confirm/` | Set a new password; body: `{ "uid", "token", "new_password" }` from the link |
 | GET  | `/api/users` | List users |
 | PATCH | `/api/users?action=follow` / `unfollow` | Follow or unfollow; body: `{ "followee_id": <id> }` |
-| GET / POST | `/api/post` | List posts (with comment counts) / create a post |
+| GET  | `/api/user/<id>/` | One user's profile: username, bio, join date, follower and following counts |
+| GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (160 characters at most) |
+| POST | `/api/password/change/` | Change your password; body: `{ "current_password", "new_password" }`; limited to 10 requests an hour |
+| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`) / create a post |
 | PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id> }` (always for the logged-in user) |
 | GET / POST | `/api/comment` | List comments (filter with `?post_id=<id>`) / add a comment; body includes `post_id` |
 
