@@ -156,6 +156,18 @@ npm run analyze                     # build, plus dist/stats.html: what's in eac
 
 The frontend reads the API's address from `VITE_API_URL` in the root `.env` (default `http://localhost:8000/api`). The backend only accepts cross-origin (CORS) requests from `http://localhost:5173`.
 
+### Demo data
+
+The shared database contains demo accounts, with posts, comments, likes and follows, so the app can be seen with content in it. Their email addresses all end in `@wechirp-demo.example.com`.
+
+To remove them (with Docker running, from the repository root):
+
+```bash
+docker compose exec backend python manage.py shell -c "from users.models import User; print(User.objects.filter(email__endswith='@wechirp-demo.example.com').delete())"
+```
+
+> **Warning:** this permanently deletes the demo accounts for everyone using the shared database, along with their posts, comments, likes and follows. Comments and likes that other people added to demo posts are deleted too.
+
 ## Roadmap
 
 - Feed filtered by the users you follow
