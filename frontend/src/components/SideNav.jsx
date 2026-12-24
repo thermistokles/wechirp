@@ -13,15 +13,24 @@ import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import PeopleIcon from '@mui/icons-material/People';
 import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import PersonIcon from '@mui/icons-material/Person';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 
 import Logo from './Logo';
 import UserAvatar from './UserAvatar';
 import { useAuth } from '../auth/useAuth';
+import { profilePath } from '../utils/paths';
 
 // Filled icon for the current page, outlined for the others
-const NAV_ITEMS = [
+const navItems = (userId) => [
   { label: 'Home', path: '/dashboard', icon: <HomeOutlinedIcon />, activeIcon: <HomeIcon /> },
   { label: 'People', path: '/people', icon: <PeopleOutlinedIcon />, activeIcon: <PeopleIcon /> },
+  {
+    label: 'Profile',
+    path: profilePath(userId),
+    icon: <PersonOutlineIcon />,
+    activeIcon: <PersonIcon />,
+  },
 ];
 
 // Main menu: logo, page links, and the current user with a logout button.
@@ -57,7 +66,7 @@ export default function SideNav({ compact = false, onNavigate }) {
       />
 
       <List component="nav" aria-label="Main">
-        {NAV_ITEMS.map(({ label, path, icon, activeIcon }) => {
+        {navItems(user.id).map(({ label, path, icon, activeIcon }) => {
           const active = pathname === path;
           return (
             <ListItem key={path} disablePadding sx={{ mb: 0.5 }}>

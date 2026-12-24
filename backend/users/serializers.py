@@ -53,6 +53,17 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ('id', 'username', 'email', 'created_at', 'updated_at', 'following')
 
 
+class UserProfileSerializer(serializers.ModelSerializer):
+    """One user's public profile. Leaves out the email, which only its owner should see."""
+
+    followers_count = serializers.IntegerField(read_only=True)
+    following_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = User
+        fields = ('id', 'username', 'bio', 'created_at', 'followers_count', 'following_count')
+
+
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()
 

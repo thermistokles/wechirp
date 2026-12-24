@@ -1,12 +1,16 @@
+import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined';
 
 import Composer from '../components/Composer';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
-import Post from '../components/Post';
+import PostList from '../components/PostList';
 import { useCreatePost, usePosts } from '../queries/posts';
 
 export default function Dashboard() {
-  const { data: posts = [] } = usePosts();
+  const postsQuery = usePosts();
   const createPost = useCreatePost();
 
   return (
@@ -23,9 +27,21 @@ export default function Dashboard() {
         />
       </Box>
 
-      {posts.map((post) => (
-        <Post key={post.id} post={post} />
-      ))}
+      <PostList
+        query={postsQuery}
+        emptyState={
+          <EmptyState
+            icon={<ChatBubbleOutlineOutlined />}
+            title="No posts yet"
+            description="Write the first one above, or find some people to follow."
+            action={
+              <Button component={RouterLink} to="/people" variant="outlined">
+                Find people
+              </Button>
+            }
+          />
+        }
+      />
     </>
   );
 }

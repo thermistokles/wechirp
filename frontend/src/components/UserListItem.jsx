@@ -3,16 +3,19 @@ import Typography from '@mui/material/Typography';
 
 import FollowButton from './FollowButton';
 import UserAvatar from './UserAvatar';
+import UserLink, { AvatarLink } from './UserLink';
 import { formatDate } from '../utils/formatDate';
 
-// One user in a list: avatar, name, join date and a follow button
+// One user in a list: avatar and name (both link to the profile), join date and a follow button
 export default function UserListItem({ user, isFollowing, sx }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ...sx }}>
-      <UserAvatar username={user.username} />
+      <AvatarLink userId={user.id}>
+        <UserAvatar username={user.username} />
+      </AvatarLink>
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
         <Typography variant="subtitle2" noWrap sx={{ fontWeight: 700 }}>
-          {user.username}
+          <UserLink userId={user.id}>{user.username}</UserLink>
         </Typography>
         <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
           Joined {formatDate(user.created_at)}

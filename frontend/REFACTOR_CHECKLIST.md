@@ -60,8 +60,8 @@ Branch: `refactor/frontend-ui`
 - [x] Post card: avatar, display name, `@username`, relative time, action row with counts, hover state (no display names yet, so only the username)
 - [x] Composer: avatar, placeholder, character counter, disabled when empty, posting state (280-character limit, enforced in the frontend only)
 - [x] Comments: threaded under the post, compact style, own composer
-- [ ] Profile page for one user (header, stats, posts, follow button) and a separate "who to follow" list (Profile currently lists all users)
-- [ ] Loading skeletons, empty states and error snackbars
+- [x] Profile page for one user (header, stats, posts, follow button) and a separate "who to follow" list (Profile currently lists all users) (`/users/:id`, new `GET /api/user/<id>/` and `GET /api/post?user_id=`)
+- [x] Loading skeletons, empty states and error snackbars (first-load failures show an error with Try again; failed actions and refreshes show a snackbar)
 - [x] Responsive layout: hamburger or bottom nav on mobile (phone: top bar + slide-in menu; small tablet: icon-only menu)
 - [ ] Settings page, then add it back to the menu
 - [ ] Dark mode toggle, remembered across visits (the theme already follows the system setting)

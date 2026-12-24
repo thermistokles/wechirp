@@ -171,3 +171,40 @@ class PasswordResetTests(APITestCase):
             self.assertEqual(self.request_reset().status_code, status.HTTP_200_OK)
 
         self.assertEqual(self.request_reset().status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+class UserDetailTests(APITestCase):
+    def setUp(self):
+        self.alice = User.objects.create_user(
+            username="alice", email="alice@example.com", password="pass", bio="Hi there"
+        )
+        self.bob = User.objects.create_user(username="bob", password="pass")
+        self.carol = User.objects.create_user(username="carol", password="pass")
+        self.bob.following.add(self.alice)
+        self.carol.following.add(self.alice)
+        self.alice.following.add(self.bob)
+        self.client.force_authenticate(self.bob)
+
+    def test_profile_with_counts(self):
+        response = self.client.get(f"/api/user/{self.alice.id}/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["username"], "alice")
+        self.assertEqual(response.data["bio"], "Hi there")
+        self.assertEqual(response.data["followers_count"], 2)
+        self.assertEqual(response.data["following_count"], 1)
+        self.assertNotIn("email", response.data)
+
+    def test_deleted_user_not_found(self):
+        self.alice.deleted = True
+        self.alice.save()
+
+        self.assertEqual(self.client.get(f"/api/user/{self.alice.id}/").status_code, 404)
+
+    def test_unknown_user_not_found(self):
+        self.assertEqual(self.client.get("/api/user/99999/").status_code, 404)
+
+    def test_requires_login(self):
+        self.client.force_authenticate(None)
+
+        self.assertEqual(self.client.get(f"/api/user/{self.alice.id}/").status_code, 401)

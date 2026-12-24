@@ -1,5 +1,7 @@
 import logging
 
+from django.db.models import Count
+
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -13,6 +15,7 @@ from .serializers import (
     PasswordResetConfirmSerializer,
     PasswordResetRequestSerializer,
     RegisterSerializer,
+    UserProfileSerializer,
     UserSerializer,
 )
 
@@ -54,6 +57,19 @@ class UserView(generics.ListCreateAPIView):
                 {"message": "User unfollowed"},
                 status=status.HTTP_200_OK
             )
+
+
+class UserDetailView(generics.RetrieveAPIView):
+    """GET /api/user/<pk>/: one user's profile, with follower and following counts."""
+
+    serializer_class = UserProfileSerializer
+
+    def get_queryset(self):
+        # Deleted and deactivated accounts get a 404
+        return User.objects.filter(deleted=False, is_active=True).annotate(
+            followers_count=Count('followers', distinct=True),
+            following_count=Count('following', distinct=True),
+        )
 
 
 class MyTokenObtainPairView(TokenObtainPairView):

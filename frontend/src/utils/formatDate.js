@@ -3,6 +3,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   year: 'numeric',
 });
+const monthYearFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 const monthDayFormat = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -23,6 +24,12 @@ const toDate = (value) => {
 export function formatDate(value) {
   const date = toDate(value);
   return date ? dateFormat.format(date) : '';
+}
+
+// "December 2026", e.g. for "Joined December 2026"
+export function formatMonthYear(value) {
+  const date = toDate(value);
+  return date ? monthYearFormat.format(date) : '';
 }
 
 // "23 Dec 2026, 14:05", for tooltips

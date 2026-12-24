@@ -10,6 +10,7 @@ import AuthorLine from './AuthorLine';
 import Comments from './Comments';
 import RichText from './RichText';
 import UserAvatar from './UserAvatar';
+import { AvatarLink } from './UserLink';
 import { useAuth } from '../auth/useAuth';
 import { useToggleLike } from '../queries/posts';
 
@@ -38,10 +39,12 @@ export default function Post({ post }) {
         '&:hover': { bgcolor: 'action.hover' },
       }}
     >
-      <UserAvatar username={user.username} />
+      <AvatarLink userId={user.id}>
+        <UserAvatar username={user.username} />
+      </AvatarLink>
 
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <AuthorLine username={user.username} date={createdAt} />
+        <AuthorLine user={user} date={createdAt} />
         <RichText html={content} sx={{ mt: 0.5 }} />
 
         <Stack direction="row" spacing={3} sx={{ mt: 1, ml: -1 }}>
