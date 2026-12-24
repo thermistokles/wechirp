@@ -5,7 +5,7 @@ Branch: `refactor/frontend-ui`
 ## 0. Cleanup and baseline
 
 - [x] Measure a baseline bundle size: one JS chunk of 894.8 kB (283.7 kB gzip), CSS 2.3 kB, plus 26 kB of unused Vite images
-- [ ] Lighthouse baseline for `/` and `/dashboard` (needs a browser; run it in Chrome DevTools)
+- [x] Lighthouse baseline for `/` and `/dashboard` (needs a browser; run it in Chrome DevTools) (measured later on the pre-refactor commit `5e48e7b`, see section 4)
 - [x] Fix the 21 ESLint errors (unused imports, `index` vars, hooks used before declaration)
 - [x] Remove Vite boilerplate: `App.css`, unused `index.css` rules, `react.svg`, `vite.svg`, `hero.png`, unused imports in `App.jsx`
 - [x] Remove unused dependencies `add` and `simple-editor`
@@ -76,7 +76,16 @@ Branch: `refactor/frontend-ui`
 - [x] Read the user from context, not by parsing localStorage on every render (already done by `AuthProvider` in section 1: storage is read once at startup)
 - [x] Pagination or infinite scroll for the feed (needs backend pagination) (cursor pagination, 20 posts a page, on the feed and profiles; profiles get `posts_count` from `GET /api/user/<id>/`)
 - [x] Compress avatar images (WebP, smaller sizes) and lazy-load images (no images are shown: avatars are letters. Removed the three unused avatar photos, 7.3 MB)
-- [ ] Compare bundle size and Lighthouse with the baseline (e.g. `rollup-plugin-visualizer`) (bundle done, `npm run analyze`: entry chunk 1,115 kB → 520 kB (357 → 170 kB gzip), Tiptap a separate 368 kB chunk; Login loads about 200 kB gzip in all. Lighthouse still needs the baseline from section 0)
+- [x] Compare bundle size and Lighthouse with the baseline (e.g. `rollup-plugin-visualizer`) (bundle: `npm run analyze`; the landing page downloads 179 kB instead of 279 kB. Lighthouse 13, production builds, same 45 posts, median of 5 runs, pre-refactor `5e48e7b` → now:
+
+  | Page                 | Performance | Largest Contentful Paint | Accessibility | SEO      |
+  | -------------------- | ----------- | ------------------------ | ------------- | -------- |
+  | `/` mobile           | 100 → 100   | 0.75 s → 0.60 s          | 96 → 100      | 82 → 100 |
+  | `/` desktop          | 100 → 100   | 0.20 s → 0.16 s          | 96 → 100      | 82 → 100 |
+  | `/dashboard` mobile  | 92 → 96     | 2.93 s → 2.22 s          | 96 → 100      | 82 → 100 |
+  | `/dashboard` desktop | 100 → 100   | 0.67 s → 0.51 s          | 96 → 100      | 82 → 100 |
+
+  The first measurement found lazy loading had made mobile slower (dashboard LCP 4.1 s): `React.lazy` loaded the app shell, then the page, then the data, one after another. Fixed with the router's `lazy` and loaders that prefetch each page's data, the landing page in the main file, and a `robots.txt`. The dashboard downloads more than before (351 kB vs 296 kB): the new features (TanStack Query, DOMPurify, more MUI components) and some overhead from splitting the code into files)
 
 ## 5. Quality and docs
 

@@ -1,29 +1,45 @@
-import { lazy, Suspense } from 'react';
 import { Navigate } from 'react-router-dom';
 
+import { tokenStorage } from '../auth/tokenStorage';
 import PageFallback from '../components/PageFallback';
 import RouteError from '../components/RouteError';
 import AuthLayout from '../layouts/AuthLayout';
 import PublicLayout from '../layouts/PublicLayout';
+import RootLayout from '../layouts/RootLayout';
+import Landing from '../pages/Landing';
+import { feedQuery, userPostsQuery } from '../queries/posts';
+import { queryClient } from '../queries/queryClient';
+import { userQuery, usersQuery } from '../queries/users';
 import ProtectedRoute from './ProtectedRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
 
-// Each page, and the logged-in app shell, is its own chunk, downloaded the first time
-// it's opened. Visitors on the landing or login page don't download the editor or the
-// feed. The layouts show <PageFallback> (via Suspense) while a page loads.
-const AppLayout = lazy(() => import('../layouts/AppLayout'));
-const Dashboard = lazy(() => import('../pages/Dashboard'));
-const ForgotPasswordPage = lazy(() => import('../pages/ForgotPassword'));
-const Landing = lazy(() => import('../pages/Landing'));
-const LoginPage = lazy(() => import('../pages/Login'));
-const People = lazy(() => import('../pages/People'));
-const Profile = lazy(() => import('../pages/Profile'));
-const RegisterPage = lazy(() => import('../pages/Register'));
-const ResetPasswordPage = lazy(() => import('../pages/ResetPassword'));
-const Settings = lazy(() => import('../pages/Settings'));
+// Pages, and the logged-in app shell, are separate files downloaded the first time they're
+// opened, so visitors on the landing or login page don't download the editor or the feed.
+// The router's `lazy` downloads the files for all levels of a route at once (e.g. AppLayout
+// and Dashboard), and keeps the current page on screen meanwhile (see RootLayout).
+// The landing page is tiny and the usual first page, so it's in the main file.
+const page = (load) => () => load().then((module) => ({ Component: module.default }));
+
+// Route loaders start a page's requests while its code downloads, instead of after it
+// renders. They don't wait for the answers: the pages show their own loading states.
+// Logged-out visitors are redirected by ProtectedRoute, so there's nothing to load.
+const prefetch =
+  (queriesFor) =>
+  ({ params }) => {
+    if (tokenStorage.getAccess()) {
+      for (const query of queriesFor(params)) {
+        if (query.initialPageParam !== undefined) queryClient.prefetchInfiniteQuery(query);
+        else queryClient.prefetchQuery(query);
+      }
+    }
+    return null;
+  };
 
 export const routes = [
   {
+    element: <RootLayout />,
+    // Shown while the first page's code downloads
+    hydrateFallbackElement: <PageFallback fullScreen />,
     // Shown if a page's code can't be downloaded, or a page crashes
     errorElement: <RouteError />,
     children: [
@@ -42,29 +58,41 @@ export const routes = [
             // Logged-in users are sent to the dashboard
             element: <PublicOnlyRoute />,
             children: [
-              { path: '/login', element: <LoginPage /> },
-              { path: '/register', element: <RegisterPage /> },
+              { path: '/login', lazy: page(() => import('../pages/Login')) },
+              { path: '/register', lazy: page(() => import('../pages/Register')) },
             ],
           },
           // Open to everyone, so a reset link works whether or not someone is logged in
-          { path: '/forgot-password', element: <ForgotPasswordPage /> },
-          { path: '/reset-password/:uid/:token', element: <ResetPasswordPage /> },
+          { path: '/forgot-password', lazy: page(() => import('../pages/ForgotPassword')) },
+          {
+            path: '/reset-password/:uid/:token',
+            lazy: page(() => import('../pages/ResetPassword')),
+          },
         ],
       },
       {
         element: <ProtectedRoute />,
         children: [
           {
-            element: (
-              <Suspense fallback={<PageFallback fullScreen />}>
-                <AppLayout />
-              </Suspense>
-            ),
+            lazy: page(() => import('../layouts/AppLayout')),
+            // "Who to follow" is on every logged-in page
+            loader: prefetch(() => [usersQuery]),
             children: [
-              { path: '/dashboard', element: <Dashboard /> },
-              { path: '/people', element: <People /> },
-              { path: '/users/:userId', element: <Profile /> },
-              { path: '/settings', element: <Settings /> },
+              {
+                path: '/dashboard',
+                lazy: page(() => import('../pages/Dashboard')),
+                loader: prefetch(() => [feedQuery]),
+              },
+              { path: '/people', lazy: page(() => import('../pages/People')) },
+              {
+                path: '/users/:userId',
+                lazy: page(() => import('../pages/Profile')),
+                loader: prefetch(({ userId }) => [
+                  userQuery(Number(userId)),
+                  userPostsQuery(Number(userId)),
+                ]),
+              },
+              { path: '/settings', lazy: page(() => import('../pages/Settings')) },
             ],
           },
         ],

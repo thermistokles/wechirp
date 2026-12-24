@@ -19,10 +19,13 @@ const postPages = (queryKey, userId) => ({
   getNextPageParam: (lastPage) => lastPage.nextCursor,
 });
 
-export const usePosts = () => useInfiniteQuery(postPages(postKeys.feed));
+// Also used by the route loaders, to start loading while the page's code downloads
+export const feedQuery = postPages(postKeys.feed);
+export const userPostsQuery = (userId) => postPages(postKeys.byUser(userId), userId);
 
-export const useUserPosts = (userId) =>
-  useInfiniteQuery(postPages(postKeys.byUser(userId), userId));
+export const usePosts = () => useInfiniteQuery(feedQuery);
+
+export const useUserPosts = (userId) => useInfiniteQuery(userPostsQuery(userId));
 
 export function useCreatePost() {
   const queryClient = useQueryClient();

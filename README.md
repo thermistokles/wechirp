@@ -25,8 +25,8 @@ wechirp/
     └── src/
         ├── main.jsx        # Providers: theme, TanStack Query, auth
         ├── App.jsx         # The router
-        ├── routes/         # Route list (pages load lazily), ProtectedRoute, PublicOnlyRoute
-        ├── layouts/        # PublicLayout (landing), AuthLayout (forms), AppLayout (menu, feed, suggestions)
+        ├── routes/         # Route list (pages load lazily, loaders prefetch their data), ProtectedRoute, PublicOnlyRoute
+        ├── layouts/        # RootLayout (loading bar), PublicLayout (landing), AuthLayout (forms), AppLayout (menu, feed, suggestions)
         ├── pages/          # Landing, Login, Register, ForgotPassword, ResetPassword,
         │                   # Dashboard, People, Profile, Settings
         ├── components/     # Post, PostList, Composer, Editor, Comments, SideNav, ...

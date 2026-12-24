@@ -1,10 +1,8 @@
-import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 
 import Logo from '../components/Logo';
-import PageFallback from '../components/PageFallback';
 import { useRouteFocus } from '../hooks/useRouteFocus';
 
 // Shared frame for the sign-in, sign-up and password reset forms:
@@ -39,9 +37,7 @@ export default function AuthLayout() {
           alignItems: 'center',
         }}
       >
-        <Suspense fallback={<PageFallback />}>
-          <Outlet />
-        </Suspense>
+        <Outlet />
       </Paper>
     </Box>
   );

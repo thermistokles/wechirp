@@ -9,15 +9,18 @@ export const userKeys = {
   detail: (userId) => ['users', 'detail', userId],
 };
 
-export const useUsers = () => useQuery({ queryKey: userKeys.list, queryFn: getUsers });
+// Also used by the route loaders, to start loading while the page's code downloads
+export const usersQuery = { queryKey: userKeys.list, queryFn: getUsers };
+export const userQuery = (userId) => ({
+  queryKey: userKeys.detail(userId),
+  queryFn: () => getUser(userId),
+  // A missing user won't appear by asking again
+  retry: (failureCount, error) => error.response?.status !== 404 && failureCount < 1,
+});
 
-export const useUser = (userId) =>
-  useQuery({
-    queryKey: userKeys.detail(userId),
-    queryFn: () => getUser(userId),
-    // A missing user won't appear by asking again
-    retry: (failureCount, error) => error.response?.status !== 404 && failureCount < 1,
-  });
+export const useUsers = () => useQuery(usersQuery);
+
+export const useUser = (userId) => useQuery(userQuery(userId));
 
 // The other users, and the ids of those the current user follows.
 // The login response has no follow list, so it's read from the current user's entry.

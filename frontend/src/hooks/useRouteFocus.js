@@ -32,7 +32,7 @@ export function useRouteFocus() {
     };
     if (focusHeading()) return;
 
-    // Pages load their code on first visit (see App.jsx), so the heading may only
+    // Pages load their code on first visit (see routes/routes.jsx), so the heading may only
     // appear after a loading spinner: wait for it, but not forever
     const observer = new MutationObserver(() => {
       if (focusHeading()) observer.disconnect();

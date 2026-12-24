@@ -4,7 +4,7 @@ import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
 
 import EmptyState from './EmptyState';
 
-// Pages load their code when first opened (see App.jsx). That fails when the connection
+// Pages load their code when first opened (see routes/routes.jsx). That fails when the connection
 // drops, or after a new version is deployed and the old files are gone: reloading fixes both.
 export default function RouteError() {
   const error = useRouteError();

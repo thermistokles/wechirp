@@ -11,8 +11,8 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
   - `backend/users/`: the custom `User` model, register/login (JWT), follow/unfollow
   - `backend/posts/`: `Post`, `Comment` and likes; points at the user model through `settings.AUTH_USER_MODEL`
 - **frontend/**: React 19 + Vite + React Router + MUI + TanStack Query + Tiptap editor + Axios; tests with Vitest + React Testing Library
-  - `src/routes/routes.jsx`: the route list. Pages and `AppLayout` load lazily (`React.lazy`)
-  - `src/layouts/`: `PublicLayout`, `AuthLayout`, `AppLayout` (each wraps its `<Outlet>` in `Suspense`)
+  - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
+  - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
   - `src/pages/`: Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, People, Profile, Settings
   - `src/components/`: Post (memoized), PostList (infinite scroll), Composer, Editor (lazy, Tiptap), Comments, SideNav, ...
   - `src/auth/`: `AuthProvider` / `useAuth` (current user, login, logout); `tokenStorage.js` is the only code that touches the stored session
