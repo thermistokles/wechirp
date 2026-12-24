@@ -90,7 +90,7 @@ class PostListTests(APITestCase):
         self.client.force_authenticate(self.bob)
 
     def ids(self, response):
-        return [post["id"] for post in response.data]
+        return [post["id"] for post in response.data["results"]]
 
     def test_newest_first_without_deleted(self):
         response = self.client.get(self.url)
@@ -107,3 +107,28 @@ class PostListTests(APITestCase):
         response = self.client.get(self.url, {"user_id": "abc"})
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_paginated_with_cursor(self):
+        first = self.client.get(self.url, {"page_size": 2})
+
+        self.assertEqual(self.ids(first), [self.newest.id, self.new.id])
+        self.assertIsNone(first.data["previous"])
+        self.assertIsNotNone(first.data["next"])
+
+        second = self.client.get(first.data["next"])
+
+        self.assertEqual(self.ids(second), [self.old.id])
+        self.assertIsNone(second.data["next"])
+
+    def test_new_post_does_not_shift_next_page(self):
+        first = self.client.get(self.url, {"page_size": 2})
+        Post.objects.create(user=self.bob, content="<p>newer still</p>")
+
+        second = self.client.get(first.data["next"])
+
+        self.assertEqual(self.ids(second), [self.old.id])
+
+    def test_comment_count(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.data["results"][0]["comment_count"], 0)

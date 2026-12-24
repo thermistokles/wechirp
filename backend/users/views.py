@@ -1,6 +1,6 @@
 import logging
 
-from django.db.models import Count
+from django.db.models import Count, Q
 
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
@@ -62,7 +62,7 @@ class UserView(generics.ListCreateAPIView):
 
 
 class UserDetailView(generics.RetrieveAPIView):
-    """GET /api/user/<pk>/: one user's profile, with follower and following counts."""
+    """GET /api/user/<pk>/: one user's profile, with follower, following and post counts."""
 
     serializer_class = UserProfileSerializer
 
@@ -71,6 +71,7 @@ class UserDetailView(generics.RetrieveAPIView):
         return User.objects.filter(deleted=False, is_active=True).annotate(
             followers_count=Count('followers', distinct=True),
             following_count=Count('following', distinct=True),
+            posts_count=Count('posts', filter=Q(posts__deleted=False), distinct=True),
         )
 
 

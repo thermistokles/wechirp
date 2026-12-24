@@ -1,60 +1,77 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 
-import AppLayout from './layouts/AppLayout';
+import PageFallback from './components/PageFallback';
+import RouteError from './components/RouteError';
 import AuthLayout from './layouts/AuthLayout';
 import PublicLayout from './layouts/PublicLayout';
-import Dashboard from './pages/Dashboard';
-import ForgotPasswordPage from './pages/ForgotPassword';
-import Landing from './pages/Landing';
-import LoginPage from './pages/Login';
-import People from './pages/People';
-import Profile from './pages/Profile';
-import RegisterPage from './pages/Register';
-import ResetPasswordPage from './pages/ResetPassword';
-import Settings from './pages/Settings';
 import ProtectedRoute from './routes/ProtectedRoute';
 import PublicOnlyRoute from './routes/PublicOnlyRoute';
 
+// Each page, and the logged-in app shell, is its own chunk, downloaded the first time
+// it's opened. Visitors on the landing or login page don't download the editor or the
+// feed. The layouts show <PageFallback> (via Suspense) while a page loads.
+const AppLayout = lazy(() => import('./layouts/AppLayout'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword'));
+const Landing = lazy(() => import('./pages/Landing'));
+const LoginPage = lazy(() => import('./pages/Login'));
+const People = lazy(() => import('./pages/People'));
+const Profile = lazy(() => import('./pages/Profile'));
+const RegisterPage = lazy(() => import('./pages/Register'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPassword'));
+const Settings = lazy(() => import('./pages/Settings'));
+
 const router = createBrowserRouter([
   {
-    path: '/',
-    element: <PublicLayout />,
-    children: [
-      // Logged-in users are sent to the dashboard
-      { element: <PublicOnlyRoute />, children: [{ index: true, element: <Landing /> }] },
-    ],
-  },
-  {
-    element: <AuthLayout />,
+    // Shown if a page's code can't be downloaded, or a page crashes
+    errorElement: <RouteError />,
     children: [
       {
-        // Logged-in users are sent to the dashboard
-        element: <PublicOnlyRoute />,
+        path: '/',
+        element: <PublicLayout />,
         children: [
-          { path: '/login', element: <LoginPage /> },
-          { path: '/register', element: <RegisterPage /> },
+          // Logged-in users are sent to the dashboard
+          { element: <PublicOnlyRoute />, children: [{ index: true, element: <Landing /> }] },
         ],
       },
-      // Open to everyone, so a reset link works whether or not someone is logged in
-      { path: '/forgot-password', element: <ForgotPasswordPage /> },
-      { path: '/reset-password/:uid/:token', element: <ResetPasswordPage /> },
-    ],
-  },
-  {
-    element: <ProtectedRoute />,
-    children: [
       {
-        element: <AppLayout />,
+        element: <AuthLayout />,
         children: [
-          { path: '/dashboard', element: <Dashboard /> },
-          { path: '/people', element: <People /> },
-          { path: '/users/:userId', element: <Profile /> },
-          { path: '/settings', element: <Settings /> },
+          {
+            // Logged-in users are sent to the dashboard
+            element: <PublicOnlyRoute />,
+            children: [
+              { path: '/login', element: <LoginPage /> },
+              { path: '/register', element: <RegisterPage /> },
+            ],
+          },
+          // Open to everyone, so a reset link works whether or not someone is logged in
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
+          { path: '/reset-password/:uid/:token', element: <ResetPasswordPage /> },
         ],
       },
+      {
+        element: <ProtectedRoute />,
+        children: [
+          {
+            element: (
+              <Suspense fallback={<PageFallback fullScreen />}>
+                <AppLayout />
+              </Suspense>
+            ),
+            children: [
+              { path: '/dashboard', element: <Dashboard /> },
+              { path: '/people', element: <People /> },
+              { path: '/users/:userId', element: <Profile /> },
+              { path: '/settings', element: <Settings /> },
+            ],
+          },
+        ],
+      },
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
-  { path: '*', element: <Navigate to="/" replace /> },
 ]);
 
 export default function App() {

@@ -1,8 +1,20 @@
 import api from '../utils/api';
 
-// Newest first. With a userId, only that user's posts.
-export const getPosts = (userId) =>
-  api.get('/post', { params: userId ? { user_id: userId } : {} }).then((res) => res.data);
+// The `cursor` query parameter of the backend's next-page link, or null on the last page
+const cursorFrom = (url) => (url ? new URL(url).searchParams.get('cursor') : null);
+
+// One page of posts, newest first. With a userId, only that user's posts.
+// cursor: from the previous page's nextCursor; leave it out for the first page.
+// Returns { posts, nextCursor }; nextCursor is null after the last page.
+export const getPosts = ({ userId, cursor } = {}) =>
+  api
+    .get('/post', {
+      params: {
+        ...(userId ? { user_id: userId } : {}),
+        ...(cursor ? { cursor } : {}),
+      },
+    })
+    .then((res) => ({ posts: res.data.results, nextCursor: cursorFrom(res.data.next) }));
 
 export const createPost = (content) => api.post('/post', { content }).then((res) => res.data);
 

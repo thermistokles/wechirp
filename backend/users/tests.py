@@ -183,6 +183,9 @@ class UserDetailTests(APITestCase):
         self.bob.following.add(self.alice)
         self.carol.following.add(self.alice)
         self.alice.following.add(self.bob)
+        self.alice.posts.create(content="<p>one</p>")
+        self.alice.posts.create(content="<p>two</p>")
+        self.alice.posts.create(content="<p>gone</p>", deleted=True)
         self.client.force_authenticate(self.bob)
 
     def test_profile_with_counts(self):
@@ -193,6 +196,7 @@ class UserDetailTests(APITestCase):
         self.assertEqual(response.data["bio"], "Hi there")
         self.assertEqual(response.data["followers_count"], 2)
         self.assertEqual(response.data["following_count"], 1)
+        self.assertEqual(response.data["posts_count"], 2)
         self.assertNotIn("email", response.data)
 
     def test_deleted_user_not_found(self):

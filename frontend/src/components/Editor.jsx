@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import Box from '@mui/material/Box';
+
+import { EditorFrame } from './EditorFrame';
 
 // Rich-text input. `value` is HTML, and '' when the editor is empty.
 // onChange(html, text): text is the plain text, e.g. for counting characters.
@@ -33,24 +34,8 @@ export default function Editor({ value, onChange, placeholder = 'Write something
   }, [editor, value]);
 
   return (
-    <Box
-      sx={{
-        py: 1,
-        fontSize: '1.0625rem',
-        '& .tiptap': { outline: 'none', minHeight: 28, overflowWrap: 'anywhere' },
-        '& .tiptap p': { my: 0 },
-        '& .tiptap > * + *': { mt: 1 },
-        '& .tiptap ul, & .tiptap ol': { pl: 3, my: 0 },
-        '& .tiptap p.is-editor-empty:first-of-type::before': {
-          content: 'attr(data-placeholder)',
-          color: 'text.disabled',
-          float: 'left',
-          height: 0,
-          pointerEvents: 'none',
-        },
-      }}
-    >
+    <EditorFrame>
       <EditorContent editor={editor} />
-    </Box>
+    </EditorFrame>
   );
 }

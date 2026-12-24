@@ -58,10 +58,14 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     followers_count = serializers.IntegerField(read_only=True)
     following_count = serializers.IntegerField(read_only=True)
+    posts_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'bio', 'created_at', 'followers_count', 'following_count')
+        fields = (
+            'id', 'username', 'bio', 'created_at',
+            'followers_count', 'following_count', 'posts_count',
+        )
 
 
 class CurrentUserSerializer(serializers.ModelSerializer):

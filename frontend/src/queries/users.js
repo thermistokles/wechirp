@@ -32,10 +32,53 @@ export function usePeople() {
   return { ...query, people, followingIds };
 }
 
-export function useToggleFollow() {
+// Shows a follow or unfollow in the cached data: the current user's follow list,
+// the other user's follower count and the current user's following count
+function applyFollow(queryClient, { currentUserId, userId, follow }) {
+  const change = follow ? 1 : -1;
+
+  queryClient.setQueryData(userKeys.list, (users) =>
+    users?.map((user) => {
+      if (user.id !== currentUserId) return user;
+      const others = user.following.filter((id) => id !== userId);
+      return { ...user, following: follow ? [...others, userId] : others };
+    }),
+  );
+  queryClient.setQueryData(
+    userKeys.detail(userId),
+    (profile) =>
+      profile && { ...profile, followers_count: Math.max(0, profile.followers_count + change) },
+  );
+  queryClient.setQueryData(
+    userKeys.detail(currentUserId),
+    (profile) =>
+      profile && { ...profile, following_count: Math.max(0, profile.following_count + change) },
+  );
+}
+
+// Variables: follow (true to follow, false to unfollow).
+// The button and counts change at once; if the request fails they change back.
+export function useToggleFollow(userId) {
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
+  const target = (follow) => ({ currentUserId: currentUser.id, userId, follow });
+
   return useMutation({
-    mutationFn: setFollow,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: userKeys.all }),
+    mutationFn: (follow) => setFollow({ userId, follow }),
+    // Quick clicks on the same user are sent one after another, in order
+    scope: { id: `follow-${userId}` },
+    onMutate: async (follow) => {
+      // A refetch already on its way would overwrite the change with old data, so stop it
+      const wasRefetching = queryClient.isFetching({ queryKey: userKeys.all }) > 0;
+      await queryClient.cancelQueries({ queryKey: userKeys.all });
+      applyFollow(queryClient, target(follow));
+      return { wasRefetching };
+    },
+    onError: (_error, follow) => applyFollow(queryClient, target(!follow)),
+    onSettled: (_data, error, _follow, context) => {
+      if (error || context?.wasRefetching) {
+        queryClient.invalidateQueries({ queryKey: userKeys.all });
+      }
+    },
   });
 }

@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 
 import CharacterCounter from './CharacterCounter';
-import Editor from './Editor';
+import { EditorFrame } from './EditorFrame';
 import UserAvatar from './UserAvatar';
 import { useAuth } from '../auth/useAuth';
+
+// Tiptap is the largest library in the app, so it's downloaded the first time a
+// composer is shown (the feed, or a post's replies), not with the rest of the page
+const Editor = lazy(() => import('./Editor'));
 
 // The current user's avatar, an editor, a character counter and a submit button,
 // for new posts and comments. onSubmit(content) returns a promise; the editor is
@@ -45,7 +49,9 @@ export default function Composer({
     <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', gap: 1.5 }}>
       <UserAvatar username={user.username} size={avatarSize} />
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Editor value={content} onChange={handleChange} placeholder={placeholder} />
+        <Suspense fallback={<EditorPlaceholder placeholder={placeholder} />}>
+          <Editor value={content} onChange={handleChange} placeholder={placeholder} />
+        </Suspense>
         <Box
           sx={{
             display: 'flex',
@@ -67,5 +73,14 @@ export default function Composer({
         </Box>
       </Box>
     </Box>
+  );
+}
+
+// Looks like the empty editor while its code loads, so nothing moves when it appears
+function EditorPlaceholder({ placeholder }) {
+  return (
+    <EditorFrame aria-hidden>
+      <Box sx={{ minHeight: 28, color: 'text.disabled' }}>{placeholder}</Box>
+    </EditorFrame>
   );
 }

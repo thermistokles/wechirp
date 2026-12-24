@@ -69,14 +69,14 @@ Branch: `refactor/frontend-ui`
 
 ## 4. Performance
 
-- [ ] Route-level code splitting with `React.lazy` + `Suspense` (keeps Tiptap and the app shell out of the Landing/Login bundle)
-- [ ] Load the Editor only when it's needed (comments composer when opened)
-- [ ] `React.memo` for `Post` and stable callbacks so liking one post doesn't re-render the whole feed
-- [ ] Optimistic updates for like/unlike and follow/unfollow
-- [ ] Read the user from context, not by parsing localStorage on every render
-- [ ] Pagination or infinite scroll for the feed (needs backend pagination)
-- [ ] Compress avatar images (WebP, smaller sizes) and lazy-load images
-- [ ] Compare bundle size and Lighthouse with the baseline (e.g. `rollup-plugin-visualizer`)
+- [x] Route-level code splitting with `React.lazy` + `Suspense` (keeps Tiptap and the app shell out of the Landing/Login bundle) (every page and the app shell are lazy; a delayed spinner while one loads, a Reload screen if its code can't be downloaded)
+- [x] Load the Editor only when it's needed (comments composer when opened) (the feed's composer still needs it on the dashboard; on other pages it loads when replies are opened)
+- [x] `React.memo` for `Post` and stable callbacks so liking one post doesn't re-render the whole feed (a like changes only that post's object in the cache, and no longer refetches the feed)
+- [x] Optimistic updates for like/unlike and follow/unfollow (changed back with a snackbar on failure; quick repeated clicks are sent in order)
+- [x] Read the user from context, not by parsing localStorage on every render (already done by `AuthProvider` in section 1: storage is read once at startup)
+- [x] Pagination or infinite scroll for the feed (needs backend pagination) (cursor pagination, 20 posts a page, on the feed and profiles; profiles get `posts_count` from `GET /api/user/<id>/`)
+- [x] Compress avatar images (WebP, smaller sizes) and lazy-load images (no images are shown: avatars are letters. Removed the three unused avatar photos, 7.3 MB)
+- [ ] Compare bundle size and Lighthouse with the baseline (e.g. `rollup-plugin-visualizer`) (bundle done, `npm run analyze`: entry chunk 1,115 kB → 520 kB (357 → 170 kB gzip), Tiptap a separate 368 kB chunk; Login loads about 200 kB gzip in all. Lighthouse still needs the baseline from section 0)
 
 ## 5. Quality and docs
 

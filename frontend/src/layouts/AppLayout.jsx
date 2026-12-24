@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
@@ -9,6 +9,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import MenuIcon from '@mui/icons-material/Menu';
 
 import Logo from '../components/Logo';
+import PageFallback from '../components/PageFallback';
 import SideNav from '../components/SideNav';
 import SkipLink, { MAIN_CONTENT_ID } from '../components/SkipLink';
 import WhoToFollow from '../components/WhoToFollow';
@@ -87,7 +88,9 @@ export default function AppLayout() {
       >
         {/* Spacer for the phone top bar */}
         <Toolbar sx={{ display: { sm: 'none' } }} />
-        <Outlet />
+        <Suspense fallback={<PageFallback />}>
+          <Outlet />
+        </Suspense>
       </Box>
 
       {/* Desktop: suggestions column */}

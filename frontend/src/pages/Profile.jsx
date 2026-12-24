@@ -53,7 +53,7 @@ export default function Profile() {
     <>
       <PageHeader
         title={profile?.username ?? 'Profile'}
-        subtitle={postsQuery.data && plural(postsQuery.data.length, 'post')}
+        subtitle={profile && plural(profile.posts_count, 'post')}
         showBack
       />
 

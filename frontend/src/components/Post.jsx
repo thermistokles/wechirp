@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutlineOutlined';
@@ -14,10 +14,12 @@ import { AvatarLink } from './UserLink';
 import { useAuth } from '../auth/useAuth';
 import { useToggleLike } from '../queries/posts';
 
-export default function Post({ post }) {
+// Memoized: a like or a new page of posts gives only the changed posts new objects
+// (see queries/posts.js), so the rest of the feed doesn't re-render
+function Post({ post }) {
   const { id, content, user, likes, comment_count: commentCount, created_at: createdAt } = post;
   const { user: currentUser } = useAuth();
-  const toggleLike = useToggleLike();
+  const toggleLike = useToggleLike(id);
   const [showComments, setShowComments] = useState(false);
 
   const isLiked = likes.includes(currentUser.id);
@@ -66,8 +68,8 @@ export default function Post({ post }) {
             label="Like"
             noun={likes.length === 1 ? 'like' : 'likes'}
             aria-pressed={isLiked}
-            onClick={() => toggleLike.mutate({ postId: id, liked: !isLiked })}
-            disabled={toggleLike.isPending}
+            // The heart changes at once, so the button stays enabled; clicks are sent in order
+            onClick={() => toggleLike.mutate(!isLiked)}
           />
         </Stack>
 
@@ -76,3 +78,5 @@ export default function Post({ post }) {
     </Box>
   );
 }
+
+export default memo(Post);

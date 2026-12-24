@@ -5,20 +5,22 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from .models import Post, Comment
+from .pagination import PostCursorPagination
 from .serializers import PostSerializer, CommentSerializer
 
 
 class PostView(generics.ListCreateAPIView):
     queryset = Post.objects.all()
     serializer_class = PostSerializer
+    # Paginated: see PostCursorPagination for the response shape
+    pagination_class = PostCursorPagination
 
     def get_queryset(self):
-        # Newest first, without soft-deleted posts.
+        # Newest first, without soft-deleted posts (the paginator sets the order).
         # ?user_id=<id> returns only that user's posts (for profile pages).
         queryset = (
             Post.objects.filter(deleted=False)
             .annotate(comment_count=Count('comments'))
-            .order_by('-created_at', '-id')
         )
         user_id = self.request.query_params.get('user_id')
         if user_id is not None:
