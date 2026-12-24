@@ -14,11 +14,13 @@ import PasswordField from '../components/PasswordField';
 import { useFormValidation } from '../hooks/useFormValidation';
 import { useLogin } from '../queries/auth';
 import { required } from '../utils/validators';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const rules = { username: required('Username'), password: required('Password') };
 
 // After a successful login, PublicOnlyRoute redirects to the dashboard
 export default function LoginPage() {
+  usePageTitle('Sign in');
   const loginMutation = useLogin();
   const { errors, fieldHandlers, validate } = useFormValidation(rules);
   // A message from the previous page, e.g. after resetting the password

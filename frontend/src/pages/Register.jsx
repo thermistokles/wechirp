@@ -12,6 +12,7 @@ import PasswordField from '../components/PasswordField';
 import { useFormValidation } from '../hooks/useFormValidation';
 import { useRegister } from '../queries/auth';
 import { email, matches, MIN_PASSWORD_LENGTH, newPassword, username } from '../utils/validators';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const SERVER_FIELDS = ['username', 'email', 'password'];
 
@@ -24,6 +25,7 @@ const rules = {
 
 // After registering, the user is logged in and PublicOnlyRoute redirects to the dashboard
 export default function RegisterPage() {
+  usePageTitle('Create your account');
   const registerMutation = useRegister();
   const { errors, fieldHandlers, validate } = useFormValidation(rules);
 

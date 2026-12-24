@@ -73,37 +73,39 @@ export default function SideNav({ compact = false, onNavigate }) {
         sx={{ color: 'primary.main', px: compact ? 0 : 1.5, mb: 2, minHeight: 40 }}
       />
 
-      <List component="nav" aria-label="Main">
-        {navItems(user.id).map(({ label, path, icon, activeIcon }) => {
-          const active = pathname === path;
-          return (
-            <ListItem key={path} disablePadding sx={{ mb: 0.5 }}>
-              <Tooltip title={compact ? label : ''} placement="right">
-                <ListItemButton
-                  component={RouterLink}
-                  to={path}
-                  onClick={onNavigate}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={compact ? label : undefined}
-                  sx={{ borderRadius: 9999, justifyContent: compact ? 'center' : 'flex-start' }}
-                >
-                  <ListItemIcon sx={{ minWidth: compact ? 0 : 44, color: 'text.primary' }}>
-                    {active ? activeIcon : icon}
-                  </ListItemIcon>
-                  {!compact && (
-                    <ListItemText
-                      primary={label}
-                      slotProps={{
-                        primary: { sx: { fontWeight: active ? 700 : 400, fontSize: 18 } },
-                      }}
-                    />
-                  )}
-                </ListItemButton>
-              </Tooltip>
-            </ListItem>
-          );
-        })}
-      </List>
+      <Box component="nav" aria-label="Main">
+        <List>
+          {navItems(user.id).map(({ label, path, icon, activeIcon }) => {
+            const active = pathname === path;
+            return (
+              <ListItem key={path} disablePadding sx={{ mb: 0.5 }}>
+                <Tooltip title={compact ? label : ''} placement="right">
+                  <ListItemButton
+                    component={RouterLink}
+                    to={path}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    aria-label={compact ? label : undefined}
+                    sx={{ borderRadius: 9999, justifyContent: compact ? 'center' : 'flex-start' }}
+                  >
+                    <ListItemIcon sx={{ minWidth: compact ? 0 : 44, color: 'text.primary' }}>
+                      {active ? activeIcon : icon}
+                    </ListItemIcon>
+                    {!compact && (
+                      <ListItemText
+                        primary={label}
+                        slotProps={{
+                          primary: { sx: { fontWeight: active ? 700 : 400, fontSize: 18 } },
+                        }}
+                      />
+                    )}
+                  </ListItemButton>
+                </Tooltip>
+              </ListItem>
+            );
+          })}
+        </List>
+      </Box>
 
       <Box sx={{ flexGrow: 1 }} />
 

@@ -11,11 +11,13 @@ import PasswordField from '../components/PasswordField';
 import { useFormValidation } from '../hooks/useFormValidation';
 import { useConfirmPasswordReset } from '../queries/auth';
 import { matches, MIN_PASSWORD_LENGTH, newPassword } from '../utils/validators';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const rules = { password: newPassword, confirmPassword: matches('password') };
 
 // Opened from the link in the reset email: /reset-password/:uid/:token
 export default function ResetPasswordPage() {
+  usePageTitle('Choose a new password');
   const { uid, token } = useParams();
   const navigate = useNavigate();
   const resetConfirm = useConfirmPasswordReset();

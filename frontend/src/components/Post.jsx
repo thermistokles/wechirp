@@ -14,8 +14,6 @@ import { AvatarLink } from './UserLink';
 import { useAuth } from '../auth/useAuth';
 import { useToggleLike } from '../queries/posts';
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 export default function Post({ post }) {
   const { id, content, user, likes, comment_count: commentCount, created_at: createdAt } = post;
   const { user: currentUser } = useAuth();
@@ -53,7 +51,8 @@ export default function Post({ post }) {
             count={commentCount}
             active={showComments}
             activeColor="primary.main"
-            aria-label={`${showComments ? 'Hide' : 'Show'} comments (${plural(commentCount, 'comment')})`}
+            label="Comments"
+            noun={commentCount === 1 ? 'comment' : 'comments'}
             aria-expanded={showComments}
             onClick={() => setShowComments((shown) => !shown)}
           />
@@ -64,7 +63,8 @@ export default function Post({ post }) {
             count={likes.length}
             active={isLiked}
             activeColor="error.main"
-            aria-label={`${isLiked ? 'Unlike' : 'Like'} (${plural(likes.length, 'like')})`}
+            label="Like"
+            noun={likes.length === 1 ? 'like' : 'likes'}
             aria-pressed={isLiked}
             onClick={() => toggleLike.mutate({ postId: id, liked: !isLiked })}
             disabled={toggleLike.isPending}

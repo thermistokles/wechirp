@@ -11,10 +11,12 @@ import { getErrorMessage, getFieldErrors } from '../api/errors';
 import { useFormValidation } from '../hooks/useFormValidation';
 import { useRequestPasswordReset } from '../queries/auth';
 import { email } from '../utils/validators';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const rules = { email };
 
 export default function ForgotPasswordPage() {
+  usePageTitle('Reset your password');
   const resetRequest = useRequestPasswordReset();
   const { errors, fieldHandlers, validate } = useFormValidation(rules);
   const serverEmailError = getFieldErrors(resetRequest.error).email;

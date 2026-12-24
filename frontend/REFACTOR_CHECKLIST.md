@@ -64,8 +64,8 @@ Branch: `refactor/frontend-ui`
 - [x] Loading skeletons, empty states and error snackbars (first-load failures show an error with Try again; failed actions and refreshes show a snackbar)
 - [x] Responsive layout: hamburger or bottom nav on mobile (phone: top bar + slide-in menu; small tablet: icon-only menu)
 - [x] Settings page, then add it back to the menu (profile email and bio, theme, change password)
-- [x] Dark mode toggle, remembered across visits (the theme already follows the system setting) (menu button plus System / Light / Dark in Settings; applied before the app loads, so no white flash)
-- [ ] Accessibility: labels, `aria-label`s, keyboard focus, color contrast, one `h1` per page
+- [x] Dark mode toggle, remembered across visits (the theme already follows the system setting) (System / Light / Dark in Settings; applied before the app loads, so no white flash)
+- [x] Accessibility: labels, `aria-label`s, keyboard focus, color contrast, one `h1` per page (axe-core: no violations on any page in either theme; skip link, focus moves to the heading after navigation, page titles, reduced motion)
 
 ## 4. Performance
 

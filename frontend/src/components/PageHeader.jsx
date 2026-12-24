@@ -4,10 +4,14 @@ import IconButton from '@mui/material/IconButton';
 import Typography from '@mui/material/Typography';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
+import { usePageTitle } from '../hooks/usePageTitle';
+
 // Title bar at the top of the feed column; stays visible while scrolling (tablet and up).
 // subtitle: a line under the title. showBack: a back button to the previous page.
+// The title is also used for the browser tab.
 export default function PageHeader({ title, subtitle, showBack = false }) {
   const navigate = useNavigate();
+  usePageTitle(title);
 
   return (
     <Box

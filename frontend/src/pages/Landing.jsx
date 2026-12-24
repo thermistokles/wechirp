@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import ChatBubbleOutlineOutlined from '@mui/icons-material/ChatBubbleOutlineOutlined';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const FEATURES = [
   {
@@ -29,6 +30,7 @@ const FEATURES = [
 
 // Home page for visitors who aren't logged in
 export default function Landing() {
+  usePageTitle();
   return (
     <Container
       maxWidth="lg"

@@ -10,7 +10,9 @@ import MenuIcon from '@mui/icons-material/Menu';
 
 import Logo from '../components/Logo';
 import SideNav from '../components/SideNav';
+import SkipLink, { MAIN_CONTENT_ID } from '../components/SkipLink';
 import WhoToFollow from '../components/WhoToFollow';
+import { useRouteFocus } from '../hooks/useRouteFocus';
 
 const FEED_WIDTH = 600;
 const ASIDE_WIDTH = 350;
@@ -23,9 +25,11 @@ const NAV_WIDTH = { sm: 88, md: 260 };
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const compactNav = useMediaQuery((theme) => theme.breakpoints.only('sm'));
+  useRouteFocus();
 
   return (
     <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: '100vh' }}>
+      <SkipLink />
       {/* Phone: top bar and slide-in menu */}
       <AppBar position="fixed" sx={{ display: { sm: 'none' } }}>
         <Toolbar>
@@ -45,7 +49,10 @@ export default function AppLayout() {
         variant="temporary"
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
+        // Closing gives focus back to the menu button; after choosing a link,
+        // useRouteFocus then moves it on to the new page's heading
         ModalProps={{ keepMounted: true }}
+        slotProps={{ paper: { 'aria-label': 'Menu' } }}
         sx={{ display: { sm: 'none' }, '& .MuiDrawer-paper': { width: 280 } }}
       >
         <SideNav onNavigate={() => setMobileOpen(false)} />
@@ -63,7 +70,10 @@ export default function AppLayout() {
 
       <Box
         component="main"
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
         sx={{
+          outline: 'none',
           width: '100%',
           maxWidth: FEED_WIDTH,
           minWidth: 0,

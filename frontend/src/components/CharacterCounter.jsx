@@ -2,17 +2,9 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
 
-const WARN_AT = 20; // remaining characters
+import { visuallyHidden } from '../utils/visuallyHidden';
 
-// Hidden on screen but read by screen readers
-const visuallyHidden = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-};
+const WARN_AT = 20; // remaining characters
 
 // Ring that fills up as the text gets longer; shows the remaining count near the limit
 export default function CharacterCounter({ length, maxLength }) {

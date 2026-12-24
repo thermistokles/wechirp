@@ -119,12 +119,14 @@ function ProfileForm({ account }) {
   return (
     <Box component="form" noValidate onSubmit={handleSubmit}>
       <Stack spacing={2}>
+        {/* Read-only rather than disabled: disabled text is too faint to read */}
         <TextField
+          id="username"
           label="Username"
           value={account.username}
-          disabled
           fullWidth
           helperText="Usernames can't be changed."
+          slotProps={{ input: { readOnly: true } }}
         />
         <TextField
           id="email"
