@@ -9,7 +9,8 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
 - **backend/**: Django 4.2 + Django REST Framework + SimpleJWT, connected to a shared PostgreSQL database (configured in `.env`)
   - `backend/backend/`: settings and root URLs (`/admin/`, `/api/`); both apps' URLs are included under `/api/`
   - `backend/users/`: the custom `User` model, register/login (JWT), follow/unfollow
-  - `backend/posts/`: `Post`, `Comment` and likes; points at the user model through `settings.AUTH_USER_MODEL`
+  - `backend/backend/images.py`: checks and converts uploaded photos, for both apps
+  - `backend/posts/`: `Post`, `Comment`, `Media` (photos) and likes; points at the user model through `settings.AUTH_USER_MODEL`
 - **frontend/**: React 19 + Vite + React Router + MUI + TanStack Query + Tiptap editor + Axios; tests with Vitest + React Testing Library
   - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
   - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
@@ -55,6 +56,7 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 - Frontend data fetching uses TanStack Query hooks in `src/queries/`, not `useEffect` fetches. Mutations that change shared data update or invalidate the matching query keys (`postKeys`, `userKeys`, `commentKeys`).
 - Read the current user with `useAuth()`, never from `localStorage` directly.
 - `GET /api/post` is cursor-paginated (`{ next, previous, results }`); the frontend reads it with `useInfiniteQuery`.
+- Uploaded photos always go through `process_image` (checks the content, removes metadata, makes a WebP). Post photos are uploaded first (`POST /api/media`) and attached by id when posting; only posts have photos, comments don't. Files are in the git-ignored `backend/media/`. Backend tests that upload use `TemporaryMediaMixin` from `backend/testing.py`.
 - Frontend tests fake the backend with `mockApi()` from `src/test/fakeApi.js`; they never call a real server.
 - Add a migration whenever you change a model.
 - Configuration comes from the git-ignored `.env` in the repo root (template: `.env.example`), loaded by `python-dotenv` in `settings.py`. Never hardcode secrets; add new settings to `.env.example` too.

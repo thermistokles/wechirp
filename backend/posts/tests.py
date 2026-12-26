@@ -1,9 +1,20 @@
+from datetime import timedelta
+from io import StringIO
+from unittest import mock
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
+from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from backend.testing import TemporaryMediaMixin, make_photo
 from users.models import User
 
-from .models import Post
+from .models import Media, Post
 
 
 class PostLikeTests(APITestCase):
@@ -132,3 +143,167 @@ class PostListTests(APITestCase):
         response = self.client.get(self.url)
 
         self.assertEqual(response.data["results"][0]["comment_count"], 0)
+
+
+class PhotoTests(TemporaryMediaMixin, APITestCase):
+    def setUp(self):
+        super().setUp()
+        self.author = User.objects.create_user(username="author", password="pass")
+        self.other = User.objects.create_user(username="other", password="pass")
+        self.client.force_authenticate(self.author)
+
+    def upload(self, photo=None):
+        return self.client.post("/api/media", {"file": photo or make_photo()})
+
+    def post(self, *media, content=""):
+        return self.client.post("/api/post", {"content": content, "media": media}, format="json")
+
+    def open_photo(self, media_id):
+        return Image.open(Media.objects.get(id=media_id).file)
+
+    def test_upload(self):
+        response = self.upload()
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual((response.data["width"], response.data["height"]), (60, 40))
+        self.assertRegex(response.data["url"], r"^http://testserver/media/posts/\w{32}\.webp$")
+        media = Media.objects.get(id=response.data["id"])
+        self.assertEqual(media.owner, self.author)
+        self.assertIsNone(media.post)
+
+    def test_upload_needs_login(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.upload().status_code, 401)
+
+    def test_all_formats_become_webp(self):
+        for options in (
+            {"format": "JPEG"},
+            {"format": "JPEG", "mode": "CMYK"},
+            {"format": "PNG", "mode": "RGBA"},
+            {"format": "PNG", "mode": "P"},
+            {"format": "WEBP"},
+        ):
+            with self.subTest(**options):
+                response = self.upload(make_photo(**options))
+                self.assertEqual(response.status_code, 201)
+                self.assertEqual(self.open_photo(response.data["id"]).format, "WEBP")
+
+    def test_large_photo_is_shrunk(self):
+        response = self.upload(make_photo(size=(4096, 1024)))
+
+        self.assertEqual((response.data["width"], response.data["height"]), (2048, 512))
+
+    def test_metadata_is_removed_and_photo_turned(self):
+        exif = Image.Exif()
+        exif[0x0112] = 6  # Orientation: turn a quarter
+        exif.get_ifd(0x8825)[1] = "N"  # GPS
+        photo = make_photo(exif=exif, xmp=b"<x>secret place</x>")
+        self.assertTrue(Image.open(photo).getexif().get_ifd(0x8825))
+        photo.seek(0)
+
+        response = self.upload(photo)
+
+        self.assertEqual((response.data["width"], response.data["height"]), (40, 60))
+        stored = self.open_photo(response.data["id"])
+        self.assertFalse(stored.getexif())
+        self.assertNotIn("xmp", stored.info)
+
+    def test_other_files_are_refused(self):
+        damaged = make_photo(size=(500, 500)).read()[:900]
+        for name, file in {
+            "text": SimpleUploadedFile("photo.jpg", b"<script>alert(1)</script>"),
+            "svg": SimpleUploadedFile("photo.png", b"<svg xmlns='http://www.w3.org/2000/svg'/>"),
+            "gif": make_photo(format="GIF"),
+            "damaged": SimpleUploadedFile("photo.jpg", damaged),
+        }.items():
+            with self.subTest(name):
+                response = self.upload(file)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("file", response.data)
+        self.assertFalse(Media.objects.exists())
+
+    def test_size_limits(self):
+        with mock.patch("backend.images.MAX_UPLOAD_BYTES", 100):
+            self.assertEqual(self.upload().status_code, 400)
+        with mock.patch("backend.images.MAX_PIXELS", 100):
+            self.assertEqual(self.upload().status_code, 400)
+
+    def test_post_with_photos(self):
+        first, second = self.upload().data["id"], self.upload().data["id"]
+
+        response = self.post({"id": second, "alt_text": "A red square"}, {"id": first})
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual([photo["id"] for photo in response.data["media"]], [second, first])
+        listed = self.client.get("/api/post").data["results"][0]["media"]
+        self.assertEqual([photo["id"] for photo in listed], [second, first])
+        self.assertEqual(listed[0]["alt_text"], "A red square")
+
+    def test_post_without_photos(self):
+        response = self.client.post("/api/post", {"content": "<p>Hi</p>"}, format="json")
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["media"], [])
+
+    def test_empty_post_is_refused(self):
+        self.assertEqual(self.post().status_code, 400)
+
+    def test_at_most_four_photos(self):
+        photos = [{"id": self.upload().data["id"]} for _ in range(5)]
+
+        self.assertEqual(self.post(*photos).status_code, 400)
+        self.assertEqual(self.post(*photos[:4]).status_code, 201)
+
+    def test_unavailable_photos_are_refused(self):
+        used = self.upload().data["id"]
+        self.post({"id": used})
+        free = self.upload().data["id"]
+        self.client.force_authenticate(self.other)
+        someone_elses = self.upload().data["id"]
+        self.client.force_authenticate(self.author)
+
+        for name, media_id in {"used": used, "other": someone_elses, "missing": 9999}.items():
+            with self.subTest(name):
+                self.assertEqual(self.post({"id": free}, {"id": media_id}).status_code, 400)
+        self.assertEqual(self.post({"id": free}, {"id": free}).status_code, 400)
+        # Nothing was saved halfway
+        self.assertEqual(Post.objects.count(), 1)
+        self.assertIsNone(Media.objects.get(id=free).post)
+
+    def test_feed_loads_photos_in_one_query(self):
+        def count_media_queries():
+            with CaptureQueriesContext(connection) as queries:
+                self.client.get("/api/post")
+            return sum('FROM "posts_media"' in query["sql"] for query in queries)
+
+        for _ in range(3):
+            self.post({"id": self.upload().data["id"]})
+        self.assertEqual(count_media_queries(), 1)
+
+    def test_delete_own_unposted_upload(self):
+        media = Media.objects.get(id=self.upload().data["id"])
+
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.delete(f"/api/media/{media.id}").status_code, 404)
+        self.client.force_authenticate(self.author)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.client.delete(f"/api/media/{media.id}").status_code, 204)
+        self.assertFalse(media.file.storage.exists(media.file.name))
+
+        posted = self.upload().data["id"]
+        self.post({"id": posted})
+        self.assertEqual(self.client.delete(f"/api/media/{posted}").status_code, 404)
+
+    def test_cleanup_only_deletes_old_unposted_uploads(self):
+        old, posted, recent = (Media.objects.get(id=self.upload().data["id"]) for _ in range(3))
+        self.post({"id": posted.id})
+        Media.objects.exclude(id=recent.id).update(created_at=timezone.now() - timedelta(days=2))
+
+        output = StringIO()
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("delete_unused_media", stdout=output)
+
+        self.assertIn("Deleted 1 ", output.getvalue())
+        self.assertEqual(set(Media.objects.all()), {posted, recent})
+        self.assertFalse(old.file.storage.exists(old.file.name))
+        self.assertTrue(posted.file.storage.exists(posted.file.name))

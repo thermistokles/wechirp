@@ -16,7 +16,9 @@ export const getPosts = ({ userId, cursor } = {}) =>
     })
     .then((res) => ({ posts: res.data.results, nextCursor: cursorFrom(res.data.next) }));
 
-export const createPost = (content) => api.post('/post', { content }).then((res) => res.data);
+// media: uploaded photos, [{ id, alt_text }] (see api/media.js)
+export const createPost = ({ content, media }) =>
+  api.post('/post', { content, media }).then((res) => res.data);
 
 // liked: true to like the post, false to unlike it. The backend uses the logged-in user.
 export const setPostLike = ({ postId, liked }) =>

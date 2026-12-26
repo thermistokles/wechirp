@@ -3,6 +3,7 @@ import { createComment, getComments } from '../api/comments';
 import { postKeys } from './posts';
 
 export const commentKeys = {
+  all: ['comments'],
   byPost: (postId) => ['comments', postId],
 };
 

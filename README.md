@@ -42,17 +42,27 @@ wechirp/
 
 - Register, and log in with JWT access and refresh tokens ("Remember me", password reset by email)
 - Rich-text (WYSIWYG) editor with a formatting toolbar for posts, comments and bios (posts and comments: 280 characters, bios: 160)
+- Up to 4 photos per post (button, paste or drag and drop), with descriptions, and profile pictures
 - An infinite-scrolling feed, newest first
 - Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
 - Comment on posts
 - Profile pages with follower, following and post counts
-- Settings: email, bio, password, and light/dark theme
+- Settings: profile picture, email, bio, password, and light/dark theme
 
 ### Data model
 
-- **User**: a custom user model (`AbstractUser`) with `bio`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`)
+- **User**: a custom user model (`AbstractUser`) with `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`)
 - **Post**: author, content, `likes` (many-to-many link to User), timestamps, soft-delete flag
 - **Comment**: post, author, content, timestamps
+- **Media**: a photo: owner, post (empty until it's posted), file, size, position, description
+
+Photos are stored in `backend/media/` (or `MEDIA_ROOT`), and the database holds their paths. They are converted to WebP, which also removes metadata such as the location. Anyone with a photo's address can open it, without logging in. Django serves them only with `DJANGO_DEBUG=True`; in production the web server has to serve `/media/`.
+
+Uploads that were never posted are deleted by this command, to run e.g. daily:
+
+```bash
+docker compose exec backend python manage.py delete_unused_media
+```
 
 ## API
 
@@ -69,8 +79,11 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | PATCH | `/api/users?action=follow` / `unfollow` | Follow or unfollow; body: `{ "followee_id": <id> }` |
 | GET  | `/api/user/<id>/` | One user's profile: username, bio, join date, follower, following and post counts |
 | GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (HTML; 160 visible characters at most) |
+| PUT / DELETE | `/api/user/me/avatar/` | Set your profile picture (multipart form, `file`) / remove it |
 | POST | `/api/password/change/` | Change your password; body: `{ "current_password", "new_password" }`; limited to 10 requests an hour |
-| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post |
+| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post; body: `{ "content", "media": [{ "id", "alt_text" }] }`, with at least one of the two |
+| POST | `/api/media` | Upload a photo for a new post (multipart form, `file`): JPEG, PNG or WebP, up to 10 MB; limited to 100 uploads an hour |
+| DELETE | `/api/media/<id>` | Delete one of your uploads that isn't in a post yet |
 | PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id> }` (always for the logged-in user) |
 | GET / POST | `/api/comment` | List comments (filter with `?post_id=<id>`) / add a comment; body includes `post_id` |
 
@@ -170,6 +183,7 @@ docker compose exec backend python manage.py shell -c "from users.models import 
 
 ## Roadmap
 
+- Videos in posts
 - Feed filtered by the users you follow
 - Search for posts and users
 

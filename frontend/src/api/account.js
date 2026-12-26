@@ -1,6 +1,6 @@
 import api from '../utils/api';
 
-// The logged-in user's own account: { id, username, email, bio, created_at }
+// The logged-in user's own account: { id, username, email, bio, avatar, created_at }
 export const getCurrentUser = () => api.get('/user/me/').then((res) => res.data);
 
 // changes: { email?, bio? }

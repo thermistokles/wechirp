@@ -3,10 +3,11 @@ from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
-from .models import Post, Comment
+from .models import Post, Comment, Media
 from .pagination import PostCursorPagination
-from .serializers import PostSerializer, CommentSerializer
+from .serializers import PostSerializer, CommentSerializer, MediaUploadSerializer
 
 
 class PostView(generics.ListCreateAPIView):
@@ -21,6 +22,7 @@ class PostView(generics.ListCreateAPIView):
         queryset = (
             Post.objects.filter(deleted=False)
             .annotate(comment_count=Count('comments'))
+            .prefetch_related('media')
         )
         user_id = self.request.query_params.get('user_id')
         if user_id is not None:
@@ -94,3 +96,21 @@ class CommentView(generics.ListCreateAPIView):
             queryset = queryset.filter(post_id=post_id)
 
         return queryset
+
+
+class MediaView(generics.CreateAPIView):
+    """POST /api/media: uploads one photo (as `file`), to send its id with a new post."""
+
+    serializer_class = MediaUploadSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "photo_upload"
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+class MediaDetailView(generics.DestroyAPIView):
+    """DELETE /api/media/<pk>: removes one of your uploads that isn't in a post yet."""
+
+    def get_queryset(self):
+        return Media.objects.filter(owner=self.request.user, post__isnull=True)

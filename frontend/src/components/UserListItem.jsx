@@ -11,7 +11,7 @@ export default function UserListItem({ user, isFollowing, sx }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ...sx }}>
       <AvatarLink userId={user.id}>
-        <UserAvatar username={user.username} />
+        <UserAvatar username={user.username} src={user.avatar} />
       </AvatarLink>
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
         <Typography variant="subtitle2" component="p" noWrap sx={{ fontWeight: 700 }}>

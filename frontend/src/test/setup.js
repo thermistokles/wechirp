@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 
+import { dismissAll } from '../notifications/notify';
 import { queryClient } from '../queries/queryClient';
 import { resetApi, installFakeApi } from './fakeApi';
 
@@ -32,6 +33,10 @@ window.scrollTo ??= () => {};
 Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 Range.prototype.getClientRects ??= () => [];
 document.elementFromPoint ??= () => null;
+// Previews of chosen photos. Vitest's own version can't read jsdom's files.
+let nextObjectUrl = 1;
+URL.createObjectURL = () => `blob:test/${nextObjectUrl++}`;
+URL.revokeObjectURL = () => {};
 
 installFakeApi();
 
@@ -42,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   queryClient.clear();
+  dismissAll();
   localStorage.clear();
   sessionStorage.clear();
 });

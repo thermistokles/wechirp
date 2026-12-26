@@ -1,10 +1,12 @@
 import Avatar from '@mui/material/Avatar';
 
-// Users have no profile pictures yet, so show the first letter of the username
-export default function UserAvatar({ username = '', size = 40, sx }) {
+// The user's profile picture, or the first letter of the username without one
+// (also when the picture can't be loaded). src: the user's `avatar`, may be null.
+export default function UserAvatar({ username = '', src, size = 40, sx }) {
   return (
     <Avatar
       alt={username}
+      src={src ?? undefined}
       sx={{
         width: size,
         height: size,

@@ -13,6 +13,7 @@ import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import SettingsBrightnessOutlined from '@mui/icons-material/SettingsBrightnessOutlined';
 
 import { getErrorMessage, getFieldErrors } from '../api/errors';
+import AvatarField from '../components/AvatarField';
 import ErrorState from '../components/ErrorState';
 import PageHeader from '../components/PageHeader';
 import PasswordField from '../components/PasswordField';
@@ -56,7 +57,7 @@ function Section({ id, title, children }) {
   );
 }
 
-// Email and bio. The form appears once the account has loaded, so it starts with its values.
+// Profile picture, email and bio. The form appears once the account has loaded, so it starts with its values.
 function ProfileSection() {
   const accountQuery = useCurrentUser();
 
@@ -71,7 +72,12 @@ function ProfileSection() {
   if (accountQuery.isError) {
     return <ErrorState title="Couldn't load your profile" query={accountQuery} sx={{ py: 2 }} />;
   }
-  return <ProfileForm account={accountQuery.data} />;
+  return (
+    <>
+      <AvatarField account={accountQuery.data} />
+      <ProfileForm account={accountQuery.data} />
+    </>
+  );
 }
 
 const profileRules = { email };

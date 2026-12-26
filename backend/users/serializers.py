@@ -10,6 +10,8 @@ from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from backend.images import process_image
+
 from .models import User
 
 
@@ -56,6 +58,7 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
             'id': self.user.id,
             'username': self.user.username,
             'email': self.user.email,
+            'avatar': UserSerializer(self.user, context=self.context).data['avatar'],
         }
         return data
 
@@ -63,7 +66,9 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'created_at', 'updated_at', 'following')
+        fields = ('id', 'username', 'email', 'avatar', 'created_at', 'updated_at', 'following')
+        # Only AvatarView changes it, after checking the file
+        read_only_fields = ('avatar',)
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -76,7 +81,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
-            'id', 'username', 'bio', 'created_at',
+            'id', 'username', 'bio', 'avatar', 'created_at',
             'followers_count', 'following_count', 'posts_count',
         )
 
@@ -92,8 +97,8 @@ class CurrentUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'bio', 'created_at')
-        read_only_fields = ('id', 'username', 'created_at')
+        fields = ('id', 'username', 'email', 'bio', 'avatar', 'created_at')
+        read_only_fields = ('id', 'username', 'avatar', 'created_at')
 
     def validate_bio(self, value):
         if get_text_length(value) > self.BIO_MAX_LENGTH:
@@ -107,6 +112,17 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         if taken:
             raise serializers.ValidationError("Another account already uses this email address.")
         return value
+
+
+class AvatarSerializer(serializers.Serializer):
+    """A new profile picture."""
+
+    SIZE = 400  # pixels; the largest one on screen is 88, or 264 on a phone with 3x pixels
+
+    file = serializers.FileField(write_only=True)
+
+    def validate_file(self, value):
+        return process_image(value, self.SIZE, square=True).file
 
 
 class PasswordChangeSerializer(serializers.Serializer):
