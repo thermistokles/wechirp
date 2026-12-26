@@ -29,7 +29,7 @@ wechirp/
         ├── layouts/        # RootLayout (loading bar), PublicLayout (landing), AuthLayout (forms), AppLayout (menu, feed, suggestions)
         ├── pages/          # Landing, Login, Register, ForgotPassword, ResetPassword,
         │                   # Dashboard, People, Profile, Settings
-        ├── components/     # Post, PostList, Composer, Editor, Comments, SideNav, ...
+        ├── components/     # Post, PostList, Composer, RichTextEditor, Comments, SideNav, ...
         ├── auth/           # AuthProvider and useAuth (current user, login, logout), token storage
         ├── api/            # One module per backend area (auth, posts, comments, users, account)
         ├── queries/        # TanStack Query hooks: caching, infinite feed, optimistic likes and follows
@@ -41,7 +41,7 @@ wechirp/
 ## Features
 
 - Register, and log in with JWT access and refresh tokens ("Remember me", password reset by email)
-- Create posts with a rich-text editor (280 characters)
+- Rich-text (WYSIWYG) editor with a formatting toolbar for posts, comments and bios (posts and comments: 280 characters, bios: 160)
 - An infinite-scrolling feed, newest first
 - Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
 - Comment on posts
@@ -68,7 +68,7 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | GET  | `/api/users` | List users |
 | PATCH | `/api/users?action=follow` / `unfollow` | Follow or unfollow; body: `{ "followee_id": <id> }` |
 | GET  | `/api/user/<id>/` | One user's profile: username, bio, join date, follower, following and post counts |
-| GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (160 characters at most) |
+| GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (HTML; 160 visible characters at most) |
 | POST | `/api/password/change/` | Change your password; body: `{ "current_password", "new_password" }`; limited to 10 requests an hour |
 | GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post |
 | PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id> }` (always for the logged-in user) |

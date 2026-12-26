@@ -14,7 +14,7 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
   - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
   - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
   - `src/pages/`: Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, People, Profile, Settings
-  - `src/components/`: Post (memoized), PostList (infinite scroll), Composer, Editor (lazy, Tiptap), Comments, SideNav, ...
+  - `src/components/`: Post (memoized), PostList (infinite scroll), Composer, RichTextEditor (loads Editor, Tiptap, on demand), Comments, SideNav, ...
   - `src/auth/`: `AuthProvider` / `useAuth` (current user, login, logout); `tokenStorage.js` is the only code that touches the stored session
   - `src/api/`: request functions per backend area; `src/queries/`: TanStack Query hooks that use them
   - `src/utils/api.js`: the shared Axios instance (base URL from `VITE_API_URL`, adds the `Bearer` token, refreshes it on 401)
@@ -68,7 +68,7 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 - The old `SECRET_KEY` and database password are still in git history. The secret key has been replaced, but the local database password should be changed.
 - `CommonMiddleware` is listed twice in `settings.py`.
 - The 280-character post limit is only enforced in the frontend (`Composer`); the backend accepts posts and comments of any length.
-- Post and comment content is Tiptap HTML, stored as sent. Only the frontend sanitizes it, when rendering (DOMPurify in `src/utils/sanitizeHtml.js`), so any other client must sanitize it too.
+- Post, comment and bio content is Tiptap HTML (bios saved before the editor was added are plain text; `bioToHtml` in `src/utils/bio.js` converts them), stored as sent. Only the frontend sanitizes it, when rendering (DOMPurify in `src/utils/sanitizeHtml.js`), so any other client must sanitize it too.
 
 ## Git workflow (must follow)
 

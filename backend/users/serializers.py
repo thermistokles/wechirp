@@ -1,12 +1,25 @@
+import html
+import re
+
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.encoding import force_str
+from django.utils.html import strip_tags
 from django.utils.http import urlsafe_base64_decode
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from .models import User
+
+
+def get_text_length(content):
+    """Characters in HTML from the editor: its text, with each line break as one.
+
+    The frontend counts the same way (getBioLength in src/utils/bio.js).
+    """
+    with_line_breaks = re.sub(r"<br\s*/?>|</p>(?=<p[\s>])", "\n", content)
+    return len(html.unescape(strip_tags(with_line_breaks)))
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -71,15 +84,21 @@ class UserProfileSerializer(serializers.ModelSerializer):
 class CurrentUserSerializer(serializers.ModelSerializer):
     """The logged-in user's own account, for the settings page. Username and dates are read-only."""
 
-    BIO_MAX_LENGTH = 160
+    BIO_MAX_LENGTH = 160  # visible characters
+    BIO_MAX_HTML_LENGTH = 5000  # with tags and link addresses
 
     email = serializers.EmailField()
-    bio = serializers.CharField(allow_blank=True, max_length=BIO_MAX_LENGTH, required=False)
+    bio = serializers.CharField(allow_blank=True, max_length=BIO_MAX_HTML_LENGTH, required=False)
 
     class Meta:
         model = User
         fields = ('id', 'username', 'email', 'bio', 'created_at')
         read_only_fields = ('id', 'username', 'created_at')
+
+    def validate_bio(self, value):
+        if get_text_length(value) > self.BIO_MAX_LENGTH:
+            raise serializers.ValidationError(f"Use {self.BIO_MAX_LENGTH} characters or fewer.")
+        return value
 
     def validate_email(self, value):
         # Password reset emails go to every account with the address, so don't let
