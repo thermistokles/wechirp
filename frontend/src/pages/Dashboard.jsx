@@ -23,7 +23,7 @@ export default function Dashboard() {
           submitLabel="Post"
           pendingLabel="Posting..."
           onSubmit={(content, media) => createPost.mutateAsync({ content, media })}
-          allowPhotos
+          allowMedia
           isSubmitting={createPost.isPending}
         />
       </Box>

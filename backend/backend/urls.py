@@ -20,6 +20,8 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path
 
+from .media import serve_media
+
 
 def main(request):
     return HttpResponse("Welcome to the WeChirp API!")
@@ -33,4 +35,4 @@ urlpatterns = [
 ]
 
 # Uploaded files, in development only: this adds nothing when DEBUG is off
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += static(settings.MEDIA_URL, view=serve_media, document_root=settings.MEDIA_ROOT)

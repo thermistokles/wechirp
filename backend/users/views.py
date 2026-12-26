@@ -92,7 +92,7 @@ class AvatarView(generics.GenericAPIView):
 
     serializer_class = AvatarSerializer
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "photo_upload"
+    throttle_scope = "media_upload"
 
     def put(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

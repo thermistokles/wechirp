@@ -14,6 +14,31 @@ services:
     network_mode: host
     volumes:
       - ./backend:/app
+    depends_on:
+      - redis
+
+  # Converts uploaded videos and deletes unused uploads (Celery; --beat runs the scheduled
+  # jobs, so keep a single worker container). It doesn't reload when the code changes:
+  # run `docker compose restart worker`.
+  worker:
+    build: ./backend
+    command: celery -A backend worker --beat --schedule /tmp/celerybeat-schedule --concurrency 2 --loglevel info
+    env_file: .env
+    # Like the backend: reaches the database and Redis on localhost, and shares the media folder
+    network_mode: host
+    volumes:
+      - ./backend:/app
+    depends_on:
+      - redis
+
+  # The queue between the backend and the worker
+  redis:
+    image: redis:7-alpine
+    # Only reachable from this machine
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
 
   frontend:
     build: ./frontend
@@ -28,3 +53,6 @@ services:
       - /app/node_modules
     depends_on:
       - backend
+
+volumes:
+  redis-data:

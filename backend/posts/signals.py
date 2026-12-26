@@ -6,7 +6,11 @@ from .models import Media
 
 
 @receiver(post_delete, sender=Media)
-def delete_file(sender, instance, **kwargs):
-    """Django keeps a file when its row is deleted, also when that happens through a post."""
+def delete_media_files(sender, instance, **kwargs):
+    """Django keeps the files when a row is deleted, also when that happens through a post."""
     # After the commit, so a rollback doesn't leave a row without its file
-    transaction.on_commit(lambda: instance.file.delete(save=False))
+    def delete_files():
+        instance.file.delete(save=False)
+        instance.poster.delete(save=False)
+
+    transaction.on_commit(delete_files)

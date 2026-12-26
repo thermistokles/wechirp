@@ -9,13 +9,14 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
 - **backend/**: Django 4.2 + Django REST Framework + SimpleJWT, connected to a shared PostgreSQL database (configured in `.env`)
   - `backend/backend/`: settings and root URLs (`/admin/`, `/api/`); both apps' URLs are included under `/api/`
   - `backend/users/`: the custom `User` model, register/login (JWT), follow/unfollow
-  - `backend/backend/images.py`: checks and converts uploaded photos, for both apps
-  - `backend/posts/`: `Post`, `Comment`, `Media` (photos) and likes; points at the user model through `settings.AUTH_USER_MODEL`
+  - `backend/backend/images.py`: checks and converts uploaded photos, for both apps; `videos.py`: the same for videos, with ffmpeg; `media.py`: serves uploads in development, with range requests
+  - `backend/backend/celery.py`: background jobs (Celery, with Redis as the queue); the jobs are in `posts/tasks.py`
+  - `backend/posts/`: `Post`, `Comment`, `Media` (photos and videos) and likes; points at the user model through `settings.AUTH_USER_MODEL`
 - **frontend/**: React 19 + Vite + React Router + MUI + TanStack Query + Tiptap editor + Axios; tests with Vitest + React Testing Library
   - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
   - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
   - `src/pages/`: Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, People, Profile, Settings
-  - `src/components/`: Post (memoized), PostList (infinite scroll), Composer, RichTextEditor (loads Editor, Tiptap, on demand), Comments, SideNav, ...
+  - `src/components/`: Post (memoized), PostList (infinite scroll), PostMedia (photos and video) and PhotoViewer, Composer, RichTextEditor (loads Editor, Tiptap, on demand), Comments, SideNav, ...
   - `src/auth/`: `AuthProvider` / `useAuth` (current user, login, logout); `tokenStorage.js` is the only code that touches the stored session
   - `src/api/`: request functions per backend area; `src/queries/`: TanStack Query hooks that use them
   - `src/utils/api.js`: the shared Axios instance (base URL from `VITE_API_URL`, adds the `Bearer` token, refreshes it on 401)
@@ -25,7 +26,8 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
 
 ```bash
 # Backend + frontend with Docker, from the repo root (database is the shared one in .env)
-docker compose up --build         # frontend :5173, backend :8000
+docker compose up --build         # frontend :5173, backend :8000, worker (Celery), redis
+docker compose restart worker     # after changing backend code: Celery doesn't reload
 docker compose exec backend python manage.py <command>   # migrate, makemigrations, test, createsuperuser
 docker compose down
 
@@ -56,12 +58,12 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 - Frontend data fetching uses TanStack Query hooks in `src/queries/`, not `useEffect` fetches. Mutations that change shared data update or invalidate the matching query keys (`postKeys`, `userKeys`, `commentKeys`).
 - Read the current user with `useAuth()`, never from `localStorage` directly.
 - `GET /api/post` is cursor-paginated (`{ next, previous, results }`); the frontend reads it with `useInfiniteQuery`.
-- Uploaded photos always go through `process_image` (checks the content, removes metadata, makes a WebP). Post photos are uploaded first (`POST /api/media`) and attached by id when posting; only posts have photos, comments don't. Files are in the git-ignored `backend/media/`. Backend tests that upload use `TemporaryMediaMixin` from `backend/testing.py`.
+- Uploaded photos always go through `process_image` (checks the content, removes metadata, makes a WebP). Post photos and videos are uploaded first (`POST /api/media`) and attached by id when posting (4 photos or 1 video); comments have no uploads. A video is `processing` until the worker has run `process_video`; never give out the address of its original, which can contain the location. Files are in the git-ignored `backend/media/`. Backend tests that upload use `TemporaryMediaMixin` from `backend/testing.py`.
 - Frontend tests fake the backend with `mockApi()` from `src/test/fakeApi.js`; they never call a real server.
 - Add a migration whenever you change a model.
 - Configuration comes from the git-ignored `.env` in the repo root (template: `.env.example`), loaded by `python-dotenv` in `settings.py`. Never hardcode secrets; add new settings to `.env.example` too.
 - Database: the project uses a shared PostgreSQL database, so there is no database container. Migrations and data changes affect everyone using it. Never reset, drop or flush it without asking the user.
-- Backend tests: the shared database user can't create a test database, so `manage.py test` fails against it. Run them with a settings module that points `DATABASES` at SQLite (e.g. a temporary file outside the repo that does `from backend.settings import *`).
+- Backend tests: the shared database user can't create a test database, so `manage.py test` fails against it. Run them with a settings module that points `DATABASES` at SQLite (e.g. a temporary file outside the repo that does `from backend.settings import *`). The tests that convert videos are skipped without `ffmpeg`; the Docker image has it.
 - Docker: the backend container uses `network_mode: host`, so `POSTGRES_HOST` in `.env` works the same in Docker and locally. It runs `migrate` on every start. After changing `requirements.txt` or `package.json`, rebuild with `docker compose up --build -V`.
 
 ## Known issues (as of 2026-12-24)

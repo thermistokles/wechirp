@@ -2,19 +2,16 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
-import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CloseIcon from '@mui/icons-material/Close';
 
-import { MAX_ALT_TEXT_LENGTH } from '../utils/photos';
-
-// The photos added to a new post (see usePhotoUploads): their upload progress, a
-// description for people who can't see them, and buttons to remove or retry
-export default function PhotoPreviews({ photos, onRemove, onRetry, onAltTextChange, disabled }) {
+// The photos or video added to a new post (see useMediaUploads): their upload progress,
+// and buttons to remove or retry
+export default function MediaPreviews({ items, onRemove, onRetry, disabled }) {
   return (
     <Box
       component="ul"
-      aria-label="Photos to post"
+      aria-label="Photos and videos to post"
       sx={{
         listStyle: 'none',
         m: 0,
@@ -25,10 +22,11 @@ export default function PhotoPreviews({ photos, onRemove, onRetry, onAltTextChan
         gap: 1,
       }}
     >
-      {photos.map((photo, index) => {
-        const name = `photo ${index + 1}`;
+      {items.map((item, index) => {
+        const isVideo = item.kind === 'video';
+        const name = isVideo ? 'video' : `photo ${index + 1}`;
         return (
-          <li key={photo.key}>
+          <li key={item.key}>
             <Box
               sx={{
                 position: 'relative',
@@ -39,22 +37,25 @@ export default function PhotoPreviews({ photos, onRemove, onRetry, onAltTextChan
               }}
             >
               <Box
-                component="img"
-                src={photo.previewUrl}
-                alt={photo.altText || `Preview of ${name}`}
+                // The browser may not be able to show the original of a video, but it can
+                // show the picture that the server makes
+                {...(isVideo && !item.poster
+                  ? { component: 'video', muted: true, 'aria-label': `Preview of ${name}` }
+                  : { component: 'img', alt: `Preview of ${name}` })}
+                src={item.poster ?? item.previewUrl}
                 sx={{
                   width: '100%',
                   height: '100%',
                   objectFit: 'cover',
                   display: 'block',
-                  opacity: photo.status === 'done' ? 1 : 0.5,
+                  opacity: item.status === 'done' ? 1 : 0.5,
                 }}
               />
               <IconButton
                 size="small"
                 aria-label={`Remove ${name}`}
                 disabled={disabled}
-                onClick={() => onRemove(photo)}
+                onClick={() => onRemove(item)}
                 sx={{
                   position: 'absolute',
                   top: 6,
@@ -67,41 +68,39 @@ export default function PhotoPreviews({ photos, onRemove, onRetry, onAltTextChan
               >
                 <CloseIcon fontSize="small" />
               </IconButton>
-              {photo.status === 'uploading' && (
+              {item.status === 'processing' && (
+                <Typography
+                  variant="body2"
+                  role="status"
+                  sx={{
+                    position: 'absolute',
+                    bottom: 10,
+                    left: 8,
+                    px: 1,
+                    borderRadius: 1,
+                    color: '#fff',
+                    bgcolor: 'rgba(0, 0, 0, 0.65)',
+                  }}
+                >
+                  Processing video...
+                </Typography>
+              )}
+              {['uploading', 'processing'].includes(item.status) && (
                 <LinearProgress
-                  variant={photo.progress < 100 ? 'determinate' : 'indeterminate'}
-                  value={photo.progress}
-                  aria-label={`Uploading ${name}`}
+                  variant={item.progress < 100 ? 'determinate' : 'indeterminate'}
+                  value={item.progress}
+                  aria-label={`${item.status === 'uploading' ? 'Uploading' : 'Processing'} ${name}`}
                   sx={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}
                 />
               )}
             </Box>
-            {photo.status === 'error' ? (
+            {item.status === 'error' && (
               <Typography variant="body2" color="error" role="alert" sx={{ mt: 0.5 }}>
-                {photo.error}{' '}
-                <Button size="small" disabled={disabled} onClick={() => onRetry(photo)}>
+                {item.error}{' '}
+                <Button size="small" disabled={disabled} onClick={() => onRetry(item)}>
                   Try again
                 </Button>
               </Typography>
-            ) : (
-              <TextField
-                size="small"
-                variant="standard"
-                fullWidth
-                placeholder="Describe this photo"
-                value={photo.altText}
-                disabled={disabled}
-                onChange={(event) => onAltTextChange(photo.key, event.target.value)}
-                // Enter would send the post
-                onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
-                slotProps={{
-                  htmlInput: {
-                    'aria-label': `Description of ${name}`,
-                    maxLength: MAX_ALT_TEXT_LENGTH,
-                  },
-                }}
-                sx={{ mt: 0.5 }}
-              />
             )}
           </li>
         );
