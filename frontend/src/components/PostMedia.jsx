@@ -1,10 +1,39 @@
 import Box from '@mui/material/Box';
 
-const photoLabel = (photo, index, count) =>
-  photo.alt_text || (count === 1 ? 'Photo' : `Photo ${index + 1} of ${count}`);
+const photoLabel = (index, count) => (count === 1 ? 'Photo' : `Photo ${index + 1} of ${count}`);
 
-// The 1 to 4 photos under a post's text. A click opens the whole photo in a new tab.
-export default function PostPhotos({ photos }) {
+// The photos (1 to 4) or video under a post's text
+export default function PostMedia({ media }) {
+  if (media[0].kind === 'video') return <PostVideo video={media[0]} />;
+  return <PostPhotos photos={media} />;
+}
+
+function PostVideo({ video }) {
+  return (
+    <Box
+      component="video"
+      controls
+      playsInline
+      // Downloads nothing but the preview picture until it's played
+      preload="none"
+      poster={video.poster}
+      src={video.url}
+      aria-label="Video"
+      sx={{
+        display: 'block',
+        width: '100%',
+        mt: 1,
+        borderRadius: 1,
+        bgcolor: '#000',
+        // The video's own shape, so nothing moves when it loads; very tall ones get bars
+        aspectRatio: Math.max(video.width / video.height, 0.8),
+      }}
+    />
+  );
+}
+
+// A click opens the whole photo in a new tab
+function PostPhotos({ photos }) {
   const single = photos.length === 1;
 
   return (
@@ -46,7 +75,7 @@ export default function PostPhotos({ photos }) {
           <Box
             component="img"
             src={photo.url}
-            alt={photoLabel(photo, index, photos.length)}
+            alt={photoLabel(index, photos.length)}
             loading="lazy"
             sx={{
               width: '100%',

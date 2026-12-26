@@ -114,7 +114,7 @@ REST_FRAMEWORK = {
         'password_reset': '5/hour',
         'password_reset_confirm': '10/hour',
         'password_change': '10/hour',
-        'photo_upload': '100/hour',
+        'media_upload': '100/hour',
     },
 }
 
@@ -192,9 +192,25 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-# Uploaded photos. The database stores paths relative to MEDIA_ROOT, so the folder can move.
+# Uploaded photos and videos. The database stores paths relative to MEDIA_ROOT, so the folder can move.
 # Django serves them only while DEBUG is on (see urls.py); in production the web server has to.
 MEDIA_URL = 'media/'
 MEDIA_ROOT = os.environ.get('MEDIA_ROOT') or BASE_DIR / 'media'
 # Python 3.12 doesn't know this type by itself, and would serve photos as unknown files
 mimetypes.add_type('image/webp', '.webp')
+
+# Background jobs (backend/celery.py). Redis holds the queue.
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+# Results are saved in the database by the jobs themselves
+CELERY_TASK_IGNORE_RESULT = True
+# A job counts as done when it ends, not when it starts: a restarted worker does it again
+CELERY_TASK_ACKS_LATE = True
+# Converting videos is slow, so don't reserve jobs that another process could start now
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    'delete-unused-media': {
+        'task': 'posts.tasks.delete_unused_media',
+        'schedule': timedelta(hours=1),
+    },
+}

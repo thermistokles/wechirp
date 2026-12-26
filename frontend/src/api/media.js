@@ -6,9 +6,11 @@ const fileForm = (file) => {
   return form;
 };
 
-// Uploads a photo to put in a new post: { id, kind, url, width, height, alt_text }.
+// Uploads a photo or video to put in a new post:
+// { id, kind, status, error, url, poster, width, height, duration }.
+// A photo is "ready" at once; a video is "processing" until the server has converted it.
 // onProgress(percent): called while it's being sent.
-export const uploadPhoto = (file, { onProgress, signal } = {}) =>
+export const uploadMedia = (file, { onProgress, signal } = {}) =>
   api
     .post('/media', fileForm(file), {
       signal,
@@ -16,8 +18,12 @@ export const uploadPhoto = (file, { onProgress, signal } = {}) =>
     })
     .then((res) => res.data);
 
-// Only for photos that aren't in a post yet
-export const deletePhoto = (id) => api.delete(`/media/${id}`);
+// The current state of an upload that isn't in a post yet
+export const getMedia = (id, { signal } = {}) =>
+  api.get(`/media/${id}`, { signal }).then((res) => res.data);
+
+// Only for uploads that aren't in a post yet
+export const deleteMedia = (id) => api.delete(`/media/${id}`);
 
 // Both return the account, like updateCurrentUser
 export const uploadAvatar = (file) =>

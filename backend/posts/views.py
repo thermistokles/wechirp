@@ -1,13 +1,24 @@
+import logging
+
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
+from kombu.exceptions import OperationalError
 from rest_framework import generics, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from .models import Post, Comment, Media
 from .pagination import PostCursorPagination
-from .serializers import PostSerializer, CommentSerializer, MediaUploadSerializer
+from .serializers import (
+    CommentSerializer,
+    MediaSerializer,
+    MediaUploadSerializer,
+    PostSerializer,
+)
+from .tasks import process_video
+
+logger = logging.getLogger(__name__)
 
 
 class PostView(generics.ListCreateAPIView):
@@ -99,18 +110,36 @@ class CommentView(generics.ListCreateAPIView):
 
 
 class MediaView(generics.CreateAPIView):
-    """POST /api/media: uploads one photo (as `file`), to send its id with a new post."""
+    """POST /api/media: uploads a photo or video (as `file`), to send its id with a new post.
+
+    A video has the status "processing" at first; ask for it again until it's "ready".
+    """
 
     serializer_class = MediaUploadSerializer
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "photo_upload"
+    throttle_scope = "media_upload"
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        media = serializer.save(owner=self.request.user)
+        if media.status == Media.Status.PROCESSING:
+            try:
+                process_video.delay(media.id)
+            except OperationalError as error:
+                # The queue (Redis) can't be reached
+                logger.exception("Could not send video %s to the worker", media.id)
+                media.delete()
+                raise VideosUnavailable() from error
 
 
-class MediaDetailView(generics.DestroyAPIView):
-    """DELETE /api/media/<pk>: removes one of your uploads that isn't in a post yet."""
+class VideosUnavailable(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Videos can't be processed right now. Please try again later."
+
+
+class MediaDetailView(generics.RetrieveDestroyAPIView):
+    """GET/DELETE /api/media/<pk>: one of your uploads that isn't in a post yet."""
+
+    serializer_class = MediaSerializer
 
     def get_queryset(self):
         return Media.objects.filter(owner=self.request.user, post__isnull=True)

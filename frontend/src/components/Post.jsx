@@ -8,7 +8,7 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import ActionButton from './ActionButton';
 import AuthorLine from './AuthorLine';
 import Comments from './Comments';
-import PostPhotos from './PostPhotos';
+import PostMedia from './PostMedia';
 import RichText from './RichText';
 import UserAvatar from './UserAvatar';
 import { AvatarLink } from './UserLink';
@@ -55,7 +55,7 @@ function Post({ post }) {
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
         <AuthorLine user={user} date={createdAt} />
         {content && <RichText html={content} sx={{ mt: 0.5 }} />}
-        {media?.length > 0 && <PostPhotos photos={media} />}
+        {media?.length > 0 && <PostMedia media={media} />}
 
         <Stack direction="row" spacing={3} sx={{ mt: 1, ml: -1 }}>
           <ActionButton

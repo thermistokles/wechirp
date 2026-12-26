@@ -2,11 +2,11 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
-import PhotoButton from './PhotoButton';
+import FileButton from './FileButton';
 import UserAvatar from './UserAvatar';
 import { notify } from '../notifications/notify';
 import { useDeleteAvatar, useUploadAvatar } from '../queries/account';
-import { getPhotoProblem, MAX_PHOTO_MB } from '../utils/photos';
+import { getPhotoProblem, MAX_PHOTO_MB, PHOTO_TYPES } from '../utils/media';
 
 // Shows, changes and removes the profile picture. Saved at once, apart from the profile form.
 export default function AvatarField({ account }) {
@@ -29,15 +29,16 @@ export default function AvatarField({ account }) {
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
       <UserAvatar username={account.username} src={account.avatar} size={88} />
       <div>
-        <PhotoButton
+        <FileButton
           component={Button}
+          types={PHOTO_TYPES}
           variant="outlined"
           size="small"
           disabled={isPending}
           onSelect={handleSelect}
         >
           {upload.isPending ? 'Uploading...' : account.avatar ? 'Change picture' : 'Add a picture'}
-        </PhotoButton>
+        </FileButton>
         {account.avatar && (
           <Button
             size="small"

@@ -16,7 +16,7 @@ export const getPosts = ({ userId, cursor } = {}) =>
     })
     .then((res) => ({ posts: res.data.results, nextCursor: cursorFrom(res.data.next) }));
 
-// media: uploaded photos, [{ id, alt_text }] (see api/media.js)
+// media: uploaded photos or a video, [{ id }] (see api/media.js)
 export const createPost = ({ content, media }) =>
   api.post('/post', { content, media }).then((res) => res.data);
 

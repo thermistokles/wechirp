@@ -231,13 +231,12 @@ class PhotoTests(TemporaryMediaMixin, APITestCase):
     def test_post_with_photos(self):
         first, second = self.upload().data["id"], self.upload().data["id"]
 
-        response = self.post({"id": second, "alt_text": "A red square"}, {"id": first})
+        response = self.post({"id": second}, {"id": first})
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual([photo["id"] for photo in response.data["media"]], [second, first])
         listed = self.client.get("/api/post").data["results"][0]["media"]
         self.assertEqual([photo["id"] for photo in listed], [second, first])
-        self.assertEqual(listed[0]["alt_text"], "A red square")
 
     def test_post_without_photos(self):
         response = self.client.post("/api/post", {"content": "<p>Hi</p>"}, format="json")

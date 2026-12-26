@@ -25,30 +25,28 @@ async function renderDashboard() {
 
 const sent = (method, path) => requests.filter((r) => r.method === method && r.path === path);
 const postButton = () => screen.getByRole('button', { name: 'Post' });
-const chooseFiles = (user, files) => user.upload(screen.getByTestId('photo-input'), files);
+const chooseFiles = (user, files) => user.upload(screen.getByTestId('file-input'), files);
 
 describe('photos in a new post', () => {
-  it('posts photos with their descriptions, without needing text', async () => {
+  it('posts photos, without needing text', async () => {
     mockApi('POST', '/post', ({ body }) => [201, makePost(body)]);
     const { user } = await renderDashboard();
     expect(postButton()).toBeDisabled();
 
     await chooseFiles(user, [makeFile('a.jpg'), makeFile('b.png', 'image/png')]);
     await waitFor(() => expect(postButton()).toBeEnabled());
-    await user.type(screen.getByLabelText('Description of photo 2'), 'A cat');
     await user.click(postButton());
 
     await waitFor(() => expect(sent('POST', '/post')).toHaveLength(1));
     expect(sent('POST', '/post')[0].body).toEqual({
       content: '',
-      media: [
-        { id: 1, alt_text: '' },
-        { id: 2, alt_text: 'A cat' },
-      ],
+      media: [{ id: 1 }, { id: 2 }],
     });
     expect(sent('POST', '/media')[0].body.get('file').name).toBe('a.jpg');
     // The composer is empty again, and the posted photos are not deleted
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Photos to post' })).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByRole('list', { name: 'Photos and videos to post' })).toBeNull(),
+    );
     expect(requests.some((r) => r.method === 'DELETE')).toBe(false);
   });
 
@@ -82,7 +80,9 @@ describe('photos in a new post', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove photo 1' }));
 
-    expect(screen.queryByRole('list', { name: 'Photos to post' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Photos and videos to post' }),
+    ).not.toBeInTheDocument();
     expect(postButton()).toBeDisabled();
     await waitFor(() => expect(sent('DELETE', '/media/1')).toHaveLength(1));
   });
@@ -108,9 +108,11 @@ describe('photos in a new post', () => {
       [1, 2, 3, 4, 5].map((n) => makeFile(`${n}.jpg`)),
     );
 
-    expect(await screen.findByText('A post can have at most 4 photos.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('A post can have up to 4 photos or 1 video.'),
+    ).toBeInTheDocument();
     expect(screen.getAllByAltText(/Preview of photo/)).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Add photos' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add photos or a video' })).toBeDisabled();
   });
 
   it('adds pasted and dropped photos, but not other files', async () => {
@@ -127,7 +129,9 @@ describe('photos in a new post', () => {
     // Otherwise the browser would open the file
     expect(drop.defaultPrevented).toBe(true);
     expect(await screen.findByAltText('Preview of photo 2')).toBeInTheDocument();
-    expect(screen.getByText('Choose a JPEG, PNG or WebP photo.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Choose a JPEG, PNG or WebP photo, or an MP4, MOV or WebM video.'),
+    ).toBeInTheDocument();
     expect(screen.queryByAltText('Preview of photo 3')).not.toBeInTheDocument();
   });
 
@@ -139,19 +143,109 @@ describe('photos in a new post', () => {
     await user.click(await screen.findByRole('button', { name: /^Comments/ }));
     await screen.findByRole('textbox', { name: 'Write a reply...' });
 
-    expect(screen.getAllByRole('button', { name: 'Add photos' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Add photos or a video' })).toHaveLength(1);
+  });
+});
+
+describe('a video in a new post', () => {
+  const makeVideo = () => makeFile('clip.mov', 'video/quicktime');
+  const processing = { id: 7, kind: 'video', status: 'processing', url: null, poster: null };
+
+  it('waits until the server has converted it', async () => {
+    mockApi('POST', '/media', () => [201, processing]);
+    mockApi('GET', '/media/7', () => [
+      200,
+      { ...processing, status: 'ready', poster: 'http://api.test/poster.webp' },
+    ]);
+    mockApi('GET', '/media/7', () => [200, processing], { times: 1 });
+    mockApi('POST', '/post', ({ body }) => [201, makePost({ content: body.content })]);
+    const { user } = await renderDashboard();
+
+    await chooseFiles(user, makeVideo());
+
+    expect(await screen.findByText('Processing video...')).toBeInTheDocument();
+    expect(postButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add photos or a video' })).toBeDisabled();
+    await waitFor(() => expect(postButton()).toBeEnabled(), { timeout: 4500 });
+    expect(screen.getByAltText('Preview of video')).toHaveAttribute(
+      'src',
+      'http://api.test/poster.webp',
+    );
+    await user.click(postButton());
+    await waitFor(() => expect(sent('POST', '/post')).toHaveLength(1));
+    expect(sent('POST', '/post')[0].body.media).toEqual([{ id: 7 }]);
+  });
+
+  it('says why the server refused it', async () => {
+    mockApi('POST', '/media', () => [201, processing]);
+    mockApi('GET', '/media/7', () => [
+      200,
+      { ...processing, status: 'failed', error: 'Videos can be at most 3 minutes long.' },
+    ]);
+    mockApi('DELETE', '/media/7', () => [204, null]);
+    const { user } = await renderDashboard();
+
+    await chooseFiles(user, makeVideo());
+
+    expect(
+      await screen.findByText(/at most 3 minutes long/, {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(postButton()).toBeDisabled();
+    await waitFor(() => expect(sent('DELETE', '/media/7')).toHaveLength(1));
+  });
+
+  it('is deleted from the server when removed while processing', async () => {
+    mockApi('POST', '/media', () => [201, processing]);
+    mockApi('GET', '/media/7', () => [200, processing]);
+    mockApi('DELETE', '/media/7', () => [204, null]);
+    const { user } = await renderDashboard();
+    await chooseFiles(user, makeVideo());
+    await screen.findByText('Processing video...');
+
+    await user.click(screen.getByRole('button', { name: 'Remove video' }));
+
+    expect(screen.queryByText('Processing video...')).not.toBeInTheDocument();
+    await waitFor(() => expect(sent('DELETE', '/media/7')).toHaveLength(1), { timeout: 3000 });
+  });
+
+  it('is not combined with photos', async () => {
+    const { user } = await renderDashboard();
+
+    await chooseFiles(user, [makeFile(), makeVideo()]);
+
+    expect(
+      await screen.findByText('A post can have up to 4 photos or 1 video.'),
+    ).toBeInTheDocument();
+    expect(screen.getByAltText('Preview of photo 1')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Preview of video')).not.toBeInTheDocument();
+  });
+});
+
+describe('a video in the feed', () => {
+  it('is shown with its preview picture, and not downloaded yet', async () => {
+    const video = { id: 1, kind: 'video', width: 1280, height: 720 };
+    posts = [
+      makePost({ media: [{ ...video, url: 'http://api.test/v.mp4', poster: '/poster.webp' }] }),
+    ];
+    await renderDashboard();
+
+    const player = await screen.findByLabelText('Video');
+    expect(player).toHaveAttribute('src', 'http://api.test/v.mp4');
+    expect(player).toHaveAttribute('poster', '/poster.webp');
+    expect(player).toHaveAttribute('preload', 'none');
+    expect(player).toHaveAttribute('controls');
   });
 });
 
 describe('photos in the feed', () => {
   it('shows the photos of a post, linked to the whole photo', async () => {
-    const photo = { kind: 'image', width: 800, height: 600, alt_text: '' };
+    const photo = { kind: 'image', width: 800, height: 600 };
     posts = [
       makePost({
         content: '',
         user: { ...bob, avatar: 'http://api.test/bob.webp' },
         media: [
-          { ...photo, id: 1, url: 'http://api.test/1.webp', alt_text: 'A cat' },
+          { ...photo, id: 1, url: 'http://api.test/1.webp' },
           { ...photo, id: 2, url: 'http://api.test/2.webp' },
         ],
       }),
@@ -159,7 +253,10 @@ describe('photos in the feed', () => {
     await renderDashboard();
 
     const article = await screen.findByRole('article');
-    expect(within(article).getByAltText('A cat')).toHaveAttribute('src', 'http://api.test/1.webp');
+    expect(within(article).getByAltText('Photo 1 of 2')).toHaveAttribute(
+      'src',
+      'http://api.test/1.webp',
+    );
     expect(within(article).getByRole('link', { name: 'Photo 2 of 2' })).toHaveAttribute(
       'href',
       'http://api.test/2.webp',

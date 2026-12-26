@@ -8,7 +8,7 @@ A small Twitter-style social app. Users can sign up, write short posts ("chirps"
 
 | Layer    | Tech |
 |----------|------|
-| Backend  | Django 4.2, Django REST Framework, SimpleJWT (JWT auth), django-cors-headers |
+| Backend  | Django 4.2, Django REST Framework, SimpleJWT (JWT auth), django-cors-headers, Celery + Redis (background jobs), ffmpeg |
 | Database | PostgreSQL (`psycopg2-binary`) |
 | Frontend | React 19, Vite, React Router, MUI (Material UI), TanStack Query, Tiptap rich-text editor, Axios, DOMPurify |
 | Tests    | Django's test runner (backend); Vitest and React Testing Library (frontend) |
@@ -42,7 +42,7 @@ wechirp/
 
 - Register, and log in with JWT access and refresh tokens ("Remember me", password reset by email)
 - Rich-text (WYSIWYG) editor with a formatting toolbar for posts, comments and bios (posts and comments: 280 characters, bios: 160)
-- Up to 4 photos per post (button, paste or drag and drop), with descriptions, and profile pictures
+- Up to 4 photos or 1 video per post (button, paste or drag and drop), and profile pictures
 - An infinite-scrolling feed, newest first
 - Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
 - Comment on posts
@@ -54,11 +54,11 @@ wechirp/
 - **User**: a custom user model (`AbstractUser`) with `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`)
 - **Post**: author, content, `likes` (many-to-many link to User), timestamps, soft-delete flag
 - **Comment**: post, author, content, timestamps
-- **Media**: a photo: owner, post (empty until it's posted), file, size, position, description
+- **Media**: a photo or video: owner, post (empty until it's posted), status, file, size, position; for videos also a preview picture and the duration
 
-Photos are stored in `backend/media/` (or `MEDIA_ROOT`), and the database holds their paths. They are converted to WebP, which also removes metadata such as the location. Anyone with a photo's address can open it, without logging in. Django serves them only with `DJANGO_DEBUG=True`; in production the web server has to serve `/media/`.
+Photos and videos are stored in `backend/media/` (or `MEDIA_ROOT`), and the database holds their paths. Photos are converted to WebP at once. Videos are converted to MP4 (H.264, 720p) by the Celery worker, and can be posted when that's done. Both remove metadata such as the location. Anyone with a file's address can open it, without logging in. Django serves them only with `DJANGO_DEBUG=True`; in production the web server has to serve `/media/`.
 
-Uploads that were never posted are deleted by this command, to run e.g. daily:
+The worker deletes uploads that weren't posted within 24 hours. To do it by hand:
 
 ```bash
 docker compose exec backend python manage.py delete_unused_media
@@ -81,8 +81,9 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (HTML; 160 visible characters at most) |
 | PUT / DELETE | `/api/user/me/avatar/` | Set your profile picture (multipart form, `file`) / remove it |
 | POST | `/api/password/change/` | Change your password; body: `{ "current_password", "new_password" }`; limited to 10 requests an hour |
-| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post; body: `{ "content", "media": [{ "id", "alt_text" }] }`, with at least one of the two |
-| POST | `/api/media` | Upload a photo for a new post (multipart form, `file`): JPEG, PNG or WebP, up to 10 MB; limited to 100 uploads an hour |
+| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post; body: `{ "content", "media": [{ "id" }] }`, with at least one of the two |
+| POST | `/api/media` | Upload a photo (JPEG, PNG or WebP, up to 10 MB) or video (MP4, MOV or WebM, up to 50 MB and 3 minutes) for a new post (multipart form, `file`); limited to 100 uploads an hour. A video starts with `status: "processing"` |
+| GET | `/api/media/<id>` | One of your uploads that isn't in a post yet, to see when a video is `ready`, or why it `failed` |
 | DELETE | `/api/media/<id>` | Delete one of your uploads that isn't in a post yet |
 | PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id> }` (always for the logged-in user) |
 | GET / POST | `/api/comment` | List comments (filter with `?post_id=<id>`) / add a comment; body includes `post_id` |
@@ -113,18 +114,20 @@ Requires Docker with Docker Compose.
 docker compose up --build
 ```
 
-This starts two containers:
+This starts four containers:
 
 | Service | URL | Notes |
 |---------|-----|-------|
 | `frontend` | http://localhost:5173 | Vite dev server with hot reload |
 | `backend` | http://localhost:8000 | Runs migrations, then Django's dev server with auto-reload |
+| `worker` | | Celery: converts videos and deletes unused uploads |
+| `redis` | localhost:6379 | The queue for the worker; only reachable from your machine |
 
 There is no database container. The backend connects to the shared PostgreSQL database set by the `POSTGRES_*` variables in `.env`. It runs on the host's network, so `POSTGRES_HOST` means the same thing as when you run the backend locally.
 
 > **Note:** the backend runs `migrate` against the shared database every time it starts.
 
-Your `backend/` and `frontend/` folders are mounted into the containers, so code changes show up immediately.
+Your `backend/` and `frontend/` folders are mounted into the containers, so code changes show up immediately, except in the worker: run `docker compose restart worker` after changing the backend.
 
 Useful commands:
 
@@ -134,13 +137,14 @@ docker compose logs -f backend                           # follow a service's lo
 docker compose exec backend python manage.py createsuperuser
 docker compose exec backend python manage.py makemigrations
 docker compose exec backend python manage.py test
+docker compose logs -f worker                            # video conversion
 docker compose down                                      # stop
 docker compose up --build -V                             # after changing package.json or requirements.txt
 ```
 
 ### Option 2: Run locally
 
-Requires Python 3.10+ and Node.js 20+, and access to the shared PostgreSQL database set in `.env`.
+Requires Python 3.10+ and Node.js 20+, and access to the shared PostgreSQL database set in `.env`. Videos also need `ffmpeg` and Redis.
 
 Backend:
 
@@ -152,6 +156,13 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py createsuperuser   # optional
 python manage.py runserver          # http://localhost:8000
+```
+
+The worker, for videos (in a second terminal, also in `backend/` with the virtualenv active):
+
+```bash
+docker compose up -d redis           # or your own Redis: set CELERY_BROKER_URL in .env
+celery -A backend worker --beat --schedule /tmp/celerybeat-schedule --loglevel info
 ```
 
 Frontend:
@@ -183,7 +194,6 @@ docker compose exec backend python manage.py shell -c "from users.models import 
 
 ## Roadmap
 
-- Videos in posts
 - Feed filtered by the users you follow
 - Search for posts and users
 
