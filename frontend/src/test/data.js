@@ -7,6 +7,7 @@ export const makePost = (overrides = {}) => ({
   id: nextId++,
   user: bob,
   content: '<p>Hello from bob</p>',
+  media: [],
   likes: [],
   comment_count: 0,
   created_at: new Date(Date.now() - 5 * 60 * 1000).toISOString(),

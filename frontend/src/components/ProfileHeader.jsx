@@ -23,7 +23,7 @@ export default function ProfileHeader({ profile, action }) {
       <Box
         sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}
       >
-        <UserAvatar username={profile.username} size={AVATAR_SIZE} />
+        <UserAvatar username={profile.username} src={profile.avatar} size={AVATAR_SIZE} />
         {action}
       </Box>
 

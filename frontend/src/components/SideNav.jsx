@@ -111,7 +111,7 @@ export default function SideNav({ compact = false, onNavigate }) {
       >
         {!compact && (
           <>
-            <UserAvatar username={user.username} />
+            <UserAvatar username={user.username} src={user.avatar} />
             <Typography noWrap sx={{ fontWeight: 700, flexGrow: 1, minWidth: 0 }}>
               {user.username}
             </Typography>

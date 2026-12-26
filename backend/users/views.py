@@ -1,5 +1,6 @@
 import logging
 
+from django.db import transaction
 from django.db.models import Count, Q
 
 from rest_framework import generics, status
@@ -11,6 +12,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .emails import send_password_reset_email
 from .models import User
 from .serializers import (
+    AvatarSerializer,
     CurrentUserSerializer,
     PasswordChangeSerializer,
     MyTokenObtainPairSerializer,
@@ -83,6 +85,31 @@ class CurrentUserView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class AvatarView(generics.GenericAPIView):
+    """PUT/DELETE /api/user/me/avatar/: sets or removes the logged-in user's profile picture."""
+
+    serializer_class = AvatarSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "photo_upload"
+
+    def put(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self.save_avatar(serializer.validated_data["file"])
+
+    def delete(self, request, *args, **kwargs):
+        return self.save_avatar("")
+
+    def save_avatar(self, file):
+        user = self.request.user
+        storage, old_name = user.avatar.storage, user.avatar.name
+        user.avatar = file
+        user.save(update_fields=["avatar", "updated_at"])
+        if old_name:
+            transaction.on_commit(lambda: storage.delete(old_name))
+        return Response(CurrentUserSerializer(user, context=self.get_serializer_context()).data)
 
 
 class PasswordChangeView(generics.GenericAPIView):

@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import mimetypes
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -113,6 +114,7 @@ REST_FRAMEWORK = {
         'password_reset': '5/hour',
         'password_reset_confirm': '10/hour',
         'password_change': '10/hour',
+        'photo_upload': '100/hour',
     },
 }
 
@@ -189,3 +191,10 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Uploaded photos. The database stores paths relative to MEDIA_ROOT, so the folder can move.
+# Django serves them only while DEBUG is on (see urls.py); in production the web server has to.
+MEDIA_URL = 'media/'
+MEDIA_ROOT = os.environ.get('MEDIA_ROOT') or BASE_DIR / 'media'
+# Python 3.12 doesn't know this type by itself, and would serve photos as unknown files
+mimetypes.add_type('image/webp', '.webp')
