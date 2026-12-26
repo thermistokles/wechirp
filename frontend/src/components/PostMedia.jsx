@@ -1,6 +1,9 @@
+import { useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 
-const photoLabel = (index, count) => (count === 1 ? 'Photo' : `Photo ${index + 1} of ${count}`);
+import PhotoViewer from './PhotoViewer';
+import { photoLabel } from '../utils/media';
 
 // The photos (1 to 4) or video under a post's text
 export default function PostMedia({ media }) {
@@ -32,61 +35,89 @@ function PostVideo({ video }) {
   );
 }
 
-// A click opens the whole photo in a new tab
+// A click opens the whole photo in a viewer. The open photo is kept in the browser history
+// (as state, so the address stays the same): the back button closes the viewer, not the page.
 function PostPhotos({ photos }) {
   const single = photos.length === 1;
+  const navigate = useNavigate();
+  const openPhotoId = useLocation().state?.openPhotoId;
+  const openIndex = photos.findIndex((photo) => photo.id === openPhotoId);
+
+  const handleClick = (event, photo) => {
+    // Ctrl, Cmd and Shift open the link in a new tab or window, as usual
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate('', { state: { openPhotoId: photo.id } });
+  };
 
   return (
-    <Box
-      sx={{
-        mt: 1,
-        borderRadius: 1,
-        overflow: 'hidden',
-        display: 'grid',
-        gap: '2px',
-        ...(single
-          ? {
-              // The photo's own shape, so nothing moves when it loads; very tall ones are cropped
-              aspectRatio: Math.max(photos[0].width / photos[0].height, 0.8),
-              maxWidth: photos[0].width,
-            }
-          : {
-              aspectRatio: '16 / 9',
-              gridTemplateColumns: '1fr 1fr',
-              gridAutoRows: 'minmax(0, 1fr)',
-            }),
-      }}
-    >
-      {photos.map((photo, index) => (
-        <Box
-          key={photo.id}
-          component="a"
-          href={photo.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          sx={{
-            minWidth: 0,
-            minHeight: 0,
-            // Of three photos, the first fills the left side
-            gridRow: photos.length === 3 && index === 0 ? 'span 2' : undefined,
-            '&:focus-visible': { outline: 3, outlineColor: 'primary.main', outlineOffset: -3 },
-          }}
-        >
+    <>
+      <Box
+        sx={{
+          mt: 1,
+          borderRadius: 1,
+          overflow: 'hidden',
+          display: 'grid',
+          gap: '2px',
+          ...(single
+            ? {
+                // The photo's own shape, so nothing moves when it loads; very tall ones are cropped
+                aspectRatio: Math.max(photos[0].width / photos[0].height, 0.8),
+                maxWidth: photos[0].width,
+              }
+            : {
+                aspectRatio: '16 / 9',
+                gridTemplateColumns: '1fr 1fr',
+                gridAutoRows: 'minmax(0, 1fr)',
+              }),
+        }}
+      >
+        {photos.map((photo, index) => (
           <Box
-            component="img"
-            src={photo.url}
-            alt={photoLabel(index, photos.length)}
-            loading="lazy"
+            key={photo.id}
+            component="a"
+            href={photo.url}
+            aria-haspopup="dialog"
+            onClick={(event) => handleClick(event, photo)}
             sx={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
-              bgcolor: 'action.hover',
+              minWidth: 0,
+              minHeight: 0,
+              // Of three photos, the first fills the left side
+              gridRow: photos.length === 3 && index === 0 ? 'span 2' : undefined,
+              '&:focus-visible': { outline: 3, outlineColor: 'primary.main', outlineOffset: -3 },
             }}
-          />
-        </Box>
-      ))}
-    </Box>
+          >
+            <Box
+              component="img"
+              src={photo.url}
+              alt={photoLabel(index, photos.length)}
+              loading="lazy"
+              sx={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+                bgcolor: 'action.hover',
+              }}
+            />
+          </Box>
+        ))}
+      </Box>
+      {openIndex >= 0 && <OpenViewer photos={photos} initialIndex={openIndex} />}
+    </>
   );
+}
+
+function OpenViewer(props) {
+  const navigate = useNavigate();
+  const isClosing = useRef(false);
+
+  const close = () => {
+    // Going back takes a moment: a double click must not go back twice
+    if (isClosing.current) return;
+    isClosing.current = true;
+    navigate(-1);
+  };
+
+  return <PhotoViewer {...props} onClose={close} />;
 }

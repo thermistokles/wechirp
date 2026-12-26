@@ -25,3 +25,7 @@ export function getMediaProblem(file) {
   }
   return getPhotoProblem(file);
 }
+
+// What screen readers call a photo in a post
+export const photoLabel = (index, count) =>
+  count === 1 ? 'Photo' : `Photo ${index + 1} of ${count}`;

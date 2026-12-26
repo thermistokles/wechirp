@@ -16,7 +16,7 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
   - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
   - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
   - `src/pages/`: Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, People, Profile, Settings
-  - `src/components/`: Post (memoized), PostList (infinite scroll), Composer, RichTextEditor (loads Editor, Tiptap, on demand), Comments, SideNav, ...
+  - `src/components/`: Post (memoized), PostList (infinite scroll), PostMedia (photos and video) and PhotoViewer, Composer, RichTextEditor (loads Editor, Tiptap, on demand), Comments, SideNav, ...
   - `src/auth/`: `AuthProvider` / `useAuth` (current user, login, logout); `tokenStorage.js` is the only code that touches the stored session
   - `src/api/`: request functions per backend area; `src/queries/`: TanStack Query hooks that use them
   - `src/utils/api.js`: the shared Axios instance (base URL from `VITE_API_URL`, adds the `Bearer` token, refreshes it on 401)

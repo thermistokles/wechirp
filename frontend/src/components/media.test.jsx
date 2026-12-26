@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { makePost, postPage, users } from '../test/data';
@@ -262,6 +262,117 @@ describe('photos in the feed', () => {
       'http://api.test/2.webp',
     );
     expect(within(article).getByAltText('bob')).toHaveAttribute('src', 'http://api.test/bob.webp');
+  });
+});
+
+describe('the photo viewer', () => {
+  const photo = (id) => ({
+    id,
+    kind: 'image',
+    width: 800,
+    height: 600,
+    url: `http://api.test/${id}.webp`,
+  });
+
+  async function openViewer(count = 3, label = 'Photo 2 of 3') {
+    posts = [makePost({ media: [1, 2, 3].slice(0, count).map(photo) })];
+    const view = await renderDashboard();
+    const thumbnail = await screen.findByRole('link', { name: label });
+    await view.user.click(thumbnail);
+    const dialog = await screen.findByRole('dialog', { name: label });
+    return { ...view, dialog, thumbnail };
+  }
+  const shown = () => within(screen.getByRole('dialog')).getByRole('img').getAttribute('src');
+  const expectClosed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  it('opens the photo that was clicked and moves through the others', async () => {
+    const { user } = await openViewer();
+    expect(shown()).toBe('http://api.test/2.webp');
+    expect(screen.getByText('2 of 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Next photo' }));
+    expect(shown()).toBe('http://api.test/3.webp');
+    await user.keyboard('{ArrowRight}');
+    expect(shown()).toBe('http://api.test/1.webp');
+    await user.keyboard('{ArrowLeft}');
+    expect(shown()).toBe('http://api.test/3.webp');
+    await user.click(screen.getByRole('button', { name: 'Previous photo' }));
+    expect(shown()).toBe('http://api.test/2.webp');
+  });
+
+  it('moves with a swipe, but not with a vertical one', async () => {
+    await openViewer();
+    const background = screen.getByTestId('photo-viewer-background');
+    const swipe = (x, y) => {
+      fireEvent.touchStart(background, { touches: [{ clientX: 200, clientY: 200 }] });
+      fireEvent.touchEnd(background, {
+        changedTouches: [{ clientX: 200 + x, clientY: 200 + y }],
+      });
+    };
+
+    swipe(-100, 10);
+    expect(shown()).toBe('http://api.test/3.webp');
+    swipe(60, 200);
+    expect(shown()).toBe('http://api.test/3.webp');
+    swipe(100, 0);
+    expect(shown()).toBe('http://api.test/2.webp');
+  });
+
+  it('closes with Escape and gives the focus back to the photo', async () => {
+    const { user, thumbnail, router } = await openViewer();
+
+    await user.keyboard('{Escape}');
+
+    await expectClosed();
+    expect(thumbnail).toHaveFocus();
+    expect(router.state.location.pathname).toBe('/dashboard');
+  });
+
+  it('closes with the button, also when clicked twice, without leaving the page', async () => {
+    posts = [makePost({ media: [photo(1)] })];
+    const { user, router } = renderApp('/people');
+    await screen.findByRole('heading', { name: 'People' });
+    await act(() => router.navigate('/dashboard'));
+    await user.click(await screen.findByRole('link', { name: 'Photo' }));
+
+    const close = await screen.findByRole('button', { name: 'Close' });
+    fireEvent.click(close);
+    fireEvent.click(close);
+
+    await expectClosed();
+    expect(router.state.location.pathname).toBe('/dashboard');
+  });
+
+  it('closes with a click beside the photo, but not on it', async () => {
+    const { user, dialog } = await openViewer(1, 'Photo');
+    expect(screen.queryByRole('button', { name: 'Next photo' })).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('img'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByTestId('photo-viewer-background'));
+
+    await expectClosed();
+  });
+
+  it('closes with the back button of the browser', async () => {
+    const { router } = await openViewer();
+
+    await act(() => router.navigate(-1));
+
+    await expectClosed();
+    expect(router.state.location.pathname).toBe('/dashboard');
+  });
+
+  it('leaves Ctrl-click to the browser, to open a new tab', async () => {
+    posts = [makePost({ media: [photo(1)] })];
+    await renderDashboard();
+    const thumbnail = await screen.findByRole('link', { name: 'Photo' });
+
+    const click = createEvent.click(thumbnail, { ctrlKey: true });
+    fireEvent(thumbnail, click);
+
+    expect(click.defaultPrevented).toBe(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

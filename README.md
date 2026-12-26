@@ -43,6 +43,7 @@ wechirp/
 - Register, and log in with JWT access and refresh tokens ("Remember me", password reset by email)
 - Rich-text (WYSIWYG) editor with a formatting toolbar for posts, comments and bios (posts and comments: 280 characters, bios: 160)
 - Up to 4 photos or 1 video per post (button, paste or drag and drop), and profile pictures
+- A full-screen photo viewer (buttons, arrow keys or swiping)
 - An infinite-scrolling feed, newest first
 - Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
 - Comment on posts
