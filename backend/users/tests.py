@@ -253,6 +253,27 @@ class CurrentUserTests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("bio", response.data)
 
+    def test_bio_limit_counts_text_not_html(self):
+        # 160 characters: "&amp;" is one, and so is the line break
+        text = "x" * 157
+        bio = f'<p><strong>{text}</strong></p><p>&amp;<a href="https://example.com">y</a></p>'
+        response = self.client.patch(self.url, {"bio": bio}, format="json")
+
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.bio, bio)
+
+        too_long = bio.replace("y</a>", "yz</a>")
+        response = self.client.patch(self.url, {"bio": too_long}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_bio_with_too_much_markup(self):
+        bio = f'<p><a href="https://example.com/{"x" * 5000}">link</a></p>'
+        response = self.client.patch(self.url, {"bio": bio}, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("bio", response.data)
+
     def test_email_used_by_another_account(self):
         response = self.client.patch(self.url, {"email": "BOB@example.com"}, format="json")
 

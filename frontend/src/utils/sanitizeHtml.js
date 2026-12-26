@@ -25,7 +25,7 @@ const ALLOWED_TAGS = [
   'hr',
   'a',
 ];
-const ALLOWED_ATTR = ['href', 'target', 'rel'];
+const ALLOWED_ATTR = ['href', 'target', 'rel', 'start'];
 
 // Links open in a new tab, without giving that page access to this one
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -35,5 +35,5 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   }
 });
 
-// Post and comment content is HTML written by users: always sanitize it before rendering
+// Post, comment and bio content is HTML written by users: always sanitize it before rendering
 export const sanitizeHtml = (html) => DOMPurify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR });

@@ -4,7 +4,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 
+import RichText from './RichText';
 import UserAvatar from './UserAvatar';
+import { bioToHtml } from '../utils/bio';
 import { formatMonthYear } from '../utils/formatDate';
 
 const AVATAR_SIZE = 88;
@@ -34,9 +36,7 @@ export default function ProfileHeader({ profile, action }) {
       </Typography>
 
       {profile.bio && (
-        <Typography sx={{ mt: 1, whiteSpace: 'pre-line', wordBreak: 'break-word' }}>
-          {profile.bio}
-        </Typography>
+        <RichText html={bioToHtml(profile.bio)} sx={{ mt: 1, typography: 'body1' }} />
       )}
 
       <Typography

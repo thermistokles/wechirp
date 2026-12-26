@@ -40,6 +40,3 @@ export const matches = (otherField) => (value, form) => {
   if (!value) return 'Enter the password again';
   return value === form.get(otherField) ? undefined : 'Passwords do not match';
 };
-
-export const maxLength = (limit) => (value) =>
-  value.length > limit ? `Use ${limit} characters or fewer` : undefined;
