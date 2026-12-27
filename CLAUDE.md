@@ -61,7 +61,7 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 - `GET /api/post` is cursor-paginated (`{ next, previous, results }`); the frontend reads it with `useInfiniteQuery`.
 - Uploaded photos always go through `process_image` (checks the content, removes metadata, makes a WebP). Post photos and videos are uploaded first (`POST /api/media`) and attached by id when posting (4 photos or 1 video); comments have no uploads. A video is `processing` until the worker has run `process_video`; never give out the address of its original, which can contain the location. Files are in the git-ignored `backend/media/`. Backend tests that upload use `TemporaryMediaMixin` from `backend/testing.py`.
 - Frontend tests fake the backend with `mockApi()` from `src/test/fakeApi.js`; they never call a real server.
-- Likes and follows are the models `Like` and `Follow` (the `through` of `Post.likes` and `User.following`). `created_at` is empty for those made before it was added.
+- Likes and follows are the models `Like` and `Follow` (the `through` of `Post.likes` and `User.following`). `created_at` can be empty (it was added later). In the shared database, the times of likes and follows made before 2026-12-27 are random, not real.
 - Add a migration whenever you change a model.
 - Configuration comes from the git-ignored `.env` in the repo root (template: `.env.example`), loaded by `python-dotenv` in `settings.py`. Never hardcode secrets; add new settings to `.env.example` too.
 - Database: the project uses a shared PostgreSQL database, so there is no database container. Migrations and data changes affect everyone using it. Never reset, drop or flush it without asking the user.

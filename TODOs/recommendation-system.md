@@ -21,9 +21,15 @@ One branch and pull request per stage.
 ### Groundwork
 
 - [x] Record when each like and follow happens (`Like.created_at`, `Follow.created_at`)
-- [ ] Apply the two migrations to the shared database
+- [x] Apply the two migrations to the shared database
+- [x] Fill in the times of the likes and follows from before the migration
 
-Likes and follows from before the migration have no time.
+Those times (likes up to id 14179, follows up to id 14630) are random, not real, filled in on 2026-12-27:
+
+- Likes: after the post, mostly within the first days (exponential delay, 2 days on average).
+- Follows: evenly spread between when both accounts existed and that day.
+
+So they're good for trying out time-based tests, but trends found in them say nothing about real behaviour.
 
 ### Stage 1: who to follow
 
@@ -43,7 +49,7 @@ Learn: precision@k, recall@k, baselines.
 - [ ] If so, write a seeder that gives users interests
 - [ ] A command that hides some likes and follows, then checks whether they are recommended
 - [ ] Baselines to compare with: random, most popular, newest
-- [ ] Test on the future (learn from older likes, predict newer ones) once enough likes have a time
+- [ ] Test on the future (learn from older likes, predict newer ones)
 
 ### Stage 3: Home tabs
 
