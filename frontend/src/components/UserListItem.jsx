@@ -4,10 +4,13 @@ import Typography from '@mui/material/Typography';
 import FollowButton from './FollowButton';
 import UserAvatar from './UserAvatar';
 import UserLink, { AvatarLink } from './UserLink';
+import { useAuth } from '../auth/useAuth';
 import { formatDate } from '../utils/formatDate';
 
 // One user in a list: avatar and name (both link to the profile), join date and a follow button
 export default function UserListItem({ user, isFollowing, sx }) {
+  const { user: currentUser } = useAuth();
+
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ...sx }}>
       <AvatarLink userId={user.id}>
@@ -21,7 +24,8 @@ export default function UserListItem({ user, isFollowing, sx }) {
           Joined {formatDate(user.created_at)}
         </Typography>
       </Box>
-      <FollowButton userId={user.id} isFollowing={isFollowing} />
+      {/* You can't follow yourself */}
+      {user.id !== currentUser.id && <FollowButton userId={user.id} isFollowing={isFollowing} />}
     </Box>
   );
 }

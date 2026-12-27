@@ -59,6 +59,8 @@ export default function Profile() {
 
       {profile ? (
         <ProfileHeader
+          // Another profile starts afresh, with its lists closed
+          key={userId}
           profile={profile}
           action={
             isOwnProfile ? (
