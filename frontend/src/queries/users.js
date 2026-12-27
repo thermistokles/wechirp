@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getUser, getUsers, setFollow } from '../api/users';
 import { useAuth } from '../auth/useAuth';
+import { recommendationKeys } from './recommendations';
 
 // Invalidating `all` refreshes the list and every profile (follower counts)
 export const userKeys = {
@@ -76,6 +77,10 @@ export function useToggleFollow(userId) {
       await queryClient.cancelQueries({ queryKey: userKeys.all });
       applyFollow(queryClient, target(follow));
       return { wasRefetching };
+    },
+    onSuccess: () => {
+      // Who you follow decides who is recommended
+      queryClient.invalidateQueries({ queryKey: recommendationKeys.users });
     },
     onError: (_error, follow) => applyFollow(queryClient, target(!follow)),
     onSettled: (_data, error, _follow, context) => {

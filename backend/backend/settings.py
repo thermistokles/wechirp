@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'users.apps.UsersConfig',
     'posts.apps.PostsConfig',
+    'recommendations.apps.RecommendationsConfig',
     'rest_framework',
     'corsheaders'
 ]

@@ -9,6 +9,7 @@ import RootLayout from '../layouts/RootLayout';
 import Landing from '../pages/Landing';
 import { feedQuery, userPostsQuery } from '../queries/posts';
 import { queryClient } from '../queries/queryClient';
+import { recommendedUsersQuery } from '../queries/recommendations';
 import { userQuery, usersQuery } from '../queries/users';
 import ProtectedRoute from './ProtectedRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
@@ -76,7 +77,7 @@ export const routes = [
           {
             lazy: page(() => import('../layouts/AppLayout')),
             // "Who to follow" is on every logged-in page
-            loader: prefetch(() => [usersQuery]),
+            loader: prefetch(() => [usersQuery, recommendedUsersQuery]),
             children: [
               {
                 path: '/dashboard',

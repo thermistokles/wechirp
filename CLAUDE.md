@@ -12,6 +12,7 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
   - `backend/backend/images.py`: checks and converts uploaded photos, for both apps; `videos.py`: the same for videos, with ffmpeg; `media.py`: serves uploads in development, with range requests
   - `backend/backend/celery.py`: background jobs (Celery, with Redis as the queue); the jobs are in `posts/tasks.py`
   - `backend/posts/`: `Post`, `Comment`, `Media` (photos and videos) and likes; points at the user model through `settings.AUTH_USER_MODEL`
+  - `backend/recommendations/`: who to follow (`users.py` has the scoring and its weights); no models of its own. The plan for the next stages is in [TODOs/recommendation-system.md](TODOs/recommendation-system.md)
 - **frontend/**: React 19 + Vite + React Router + MUI + TanStack Query + Tiptap editor + Axios; tests with Vitest + React Testing Library
   - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
   - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
@@ -49,7 +50,7 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 ## Conventions
 
 - Custom user model: `AUTH_USER_MODEL = "users.User"`. Always use `users.models.User`, `get_user_model()` or (in model fields) `settings.AUTH_USER_MODEL`, never `django.contrib.auth.models.User`.
-- App boundaries: user and follow logic goes in `users`, post, comment and like logic in `posts`. `posts` may import from `users`, never the other way round.
+- App boundaries: user and follow logic goes in `users`, post, comment and like logic in `posts`. `posts` may import from `users`, never the other way round. Recommendations go in `recommendations`, which may import from both; neither imports from it.
 - Every API route needs authentication by default (`IsAuthenticated`). Open routes such as register and token have to opt out explicitly.
 - Views are DRF generic views. Actions like follow and like are `PATCH` requests with an `?action=` query parameter (`follow`/`unfollow`, `like`/`unlike`).
 - Posts and users have a `deleted` soft-delete flag. Prefer setting it over hard deletes.
@@ -60,6 +61,7 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 - `GET /api/post` is cursor-paginated (`{ next, previous, results }`); the frontend reads it with `useInfiniteQuery`.
 - Uploaded photos always go through `process_image` (checks the content, removes metadata, makes a WebP). Post photos and videos are uploaded first (`POST /api/media`) and attached by id when posting (4 photos or 1 video); comments have no uploads. A video is `processing` until the worker has run `process_video`; never give out the address of its original, which can contain the location. Files are in the git-ignored `backend/media/`. Backend tests that upload use `TemporaryMediaMixin` from `backend/testing.py`.
 - Frontend tests fake the backend with `mockApi()` from `src/test/fakeApi.js`; they never call a real server.
+- Likes and follows are the models `Like` and `Follow` (the `through` of `Post.likes` and `User.following`). `created_at` is empty for those made before it was added.
 - Add a migration whenever you change a model.
 - Configuration comes from the git-ignored `.env` in the repo root (template: `.env.example`), loaded by `python-dotenv` in `settings.py`. Never hardcode secrets; add new settings to `.env.example` too.
 - Database: the project uses a shared PostgreSQL database, so there is no database container. Migrations and data changes affect everyone using it. Never reset, drop or flush it without asking the user.

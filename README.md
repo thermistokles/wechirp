@@ -20,7 +20,8 @@ wechirp/
 ├── backend/            # Django project
 │   ├── backend/        # Project settings and root URLs
 │   ├── users/          # App: custom User model, auth, follow/unfollow
-│   └── posts/          # App: posts, comments, likes
+│   ├── posts/          # App: posts, comments, likes
+│   └── recommendations/  # App: who to follow
 └── frontend/           # React + Vite single-page app
     └── src/
         ├── main.jsx        # Providers: theme, TanStack Query, auth
@@ -47,13 +48,14 @@ wechirp/
 - An infinite-scrolling feed, newest first
 - Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
 - Comment on posts
+- "Who to follow" recommendations, with the reason for each
 - Profile pages with follower, following and post counts
 - Settings: profile picture, email, bio, password, and light/dark theme
 
 ### Data model
 
-- **User**: a custom user model (`AbstractUser`) with `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`)
-- **Post**: author, content, `likes` (many-to-many link to User), timestamps, soft-delete flag
+- **User**: a custom user model (`AbstractUser`) with `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`; each link is a `Follow`, with the time it was made)
+- **Post**: author, content, `likes` (many-to-many link to User; each is a `Like`, with the time it was made), timestamps, soft-delete flag
 - **Comment**: post, author, content, timestamps
 - **Media**: a photo or video: owner, post (empty until it's posted), status, file, size, position; for videos also a preview picture and the duration
 
@@ -78,6 +80,7 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | POST | `/api/password-reset/confirm/` | Set a new password; body: `{ "uid", "token", "new_password" }` from the link |
 | GET  | `/api/users` | List users |
 | PATCH | `/api/users?action=follow` / `unfollow` | Follow or unfollow; body: `{ "followee_id": <id> }` |
+| GET | `/api/recommendations/users` | Users you may want to follow, best first, each with a `reason`; 10 unless you set `?limit=` (up to 50) |
 | GET  | `/api/user/<id>/` | One user's profile: username, bio, join date, follower, following and post counts |
 | GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (HTML; 160 visible characters at most) |
 | PUT / DELETE | `/api/user/me/avatar/` | Set your profile picture (multipart form, `file`) / remove it |
@@ -195,7 +198,7 @@ docker compose exec backend python manage.py shell -c "from users.models import 
 
 ## Roadmap
 
-- Feed filtered by the users you follow
+- Recommended posts, and a feed of the users you follow: see [the plan](TODOs/recommendation-system.md)
 - Search for posts and users
 
 ## License
