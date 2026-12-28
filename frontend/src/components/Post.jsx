@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import ChatBubbleOutlineIcon from '@mui/icons-material/ChatBubbleOutlineOutlined';
 import FavoriteIcon from '@mui/icons-material/Favorite';
@@ -8,6 +9,7 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import ActionButton from './ActionButton';
 import AuthorLine from './AuthorLine';
 import Comments from './Comments';
+import LikesDialog from './LikesDialog';
 import PostMedia from './PostMedia';
 import RichText from './RichText';
 import UserAvatar from './UserAvatar';
@@ -30,6 +32,7 @@ function Post({ post }) {
   const { user: currentUser } = useAuth();
   const toggleLike = useToggleLike(id);
   const [showComments, setShowComments] = useState(false);
+  const [showLikes, setShowLikes] = useState(false);
 
   const isLiked = likes.includes(currentUser.id);
 
@@ -81,9 +84,20 @@ function Post({ post }) {
             // The heart changes at once, so the button stays enabled; clicks are sent in order
             onClick={() => toggleLike.mutate(!isLiked)}
           />
+          {likes.length > 0 && (
+            <Button
+              size="small"
+              aria-haspopup="dialog"
+              onClick={() => setShowLikes(true)}
+              sx={{ px: 1, fontWeight: 400, color: 'text.secondary' }}
+            >
+              View likes
+            </Button>
+          )}
         </Stack>
 
         {showComments && <Comments postId={id} />}
+        {showLikes && <LikesDialog userIds={likes} onClose={() => setShowLikes(false)} />}
       </Box>
     </Box>
   );

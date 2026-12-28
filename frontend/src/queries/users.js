@@ -49,6 +49,12 @@ export function useFollowList(userId, type) {
   return { ...query, users };
 }
 
+// The users with these ids, e.g. those who liked a post
+export function useUsersByIds(ids) {
+  const query = useUsers();
+  return { ...query, users: (query.data ?? []).filter((user) => ids.includes(user.id)) };
+}
+
 // Shows a follow or unfollow in the cached data: the current user's follow list,
 // the other user's follower count and the current user's following count
 function applyFollow(queryClient, { currentUserId, userId, follow }) {

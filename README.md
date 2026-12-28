@@ -46,6 +46,7 @@ wechirp/
 - A full-screen photo viewer (buttons, arrow keys or swiping)
 - An infinite-scrolling feed, newest first
 - Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
+- See who liked a post
 - Comment on posts
 - Profile pages with follower, following and post counts, and lists of the followers and followed users
 - Settings: profile picture, email, bio, password, and light/dark theme
