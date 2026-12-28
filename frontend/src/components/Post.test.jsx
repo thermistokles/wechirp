@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PostList from './PostList';
 import { queryClient } from '../queries/queryClient';
 import { postKeys, usePosts } from '../queries/posts';
-import { makePost } from '../test/data';
+import { makePost, users } from '../test/data';
 import { mockApi, neverResolves, requests } from '../test/fakeApi';
 import { alice, bob, logIn, renderWithProviders } from '../test/render';
 
@@ -132,6 +132,33 @@ describe('Post', () => {
     expect(renders.get('<p>two</p>')).toBeGreaterThan(before.get('<p>two</p>'));
     // A like doesn't download the feed again
     expect(requests.some((r) => r.method === 'GET' && r.path === '/post')).toBe(false);
+  });
+
+  it('shows who liked the post, without changing the like', async () => {
+    mockApi('GET', '/users', () => [
+      200,
+      [...users(), { id: 3, username: 'carol', following: [], created_at: '2026-01-03T00:00:00Z' }],
+    ]);
+    const { user } = renderFeed([makePost({ likes: [alice.id, bob.id] })]);
+
+    await user.click(screen.getByRole('button', { name: 'View likes' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Liked by' });
+    await within(dialog).findByText('bob');
+    const names = within(dialog).getAllByRole('link');
+    expect(names.map((link) => link.textContent)).toEqual(['alice', 'bob']);
+    // Only bob: alice can't follow herself
+    expect(within(dialog).getAllByRole('button', { name: 'Follow' })).toHaveLength(1);
+    expect(requests.some((r) => r.method === 'PATCH')).toBe(false);
+
+    await user.click(within(dialog).getByRole('link', { name: 'bob' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('has no list of likes when nobody liked the post', () => {
+    renderFeed([makePost()]);
+
+    expect(screen.queryByRole('button', { name: 'View likes' })).not.toBeInTheDocument();
   });
 
   it('opens the replies and loads them for this post', async () => {
