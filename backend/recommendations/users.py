@@ -22,7 +22,7 @@ from django.utils import timezone
 from posts.models import Comment, Like, Post
 from users.models import Follow, User
 
-# Starting guesses, to be tuned once the results can be measured
+# Starting guesses. Measure changes with `python manage.py evaluate_recommendations`.
 CONNECTION_WEIGHT = 1.0
 FOLLOWS_YOU_WEIGHT = 0.5
 INTERACTION_WEIGHT = 0.5
@@ -45,11 +45,7 @@ def recommend_users(user, limit):
     scored = []
     for candidate in candidates:
         connected = connections.get(candidate.id, [])
-        points = {
-            "connections": CONNECTION_WEIGHT * sum(weight for weight, _ in connected),
-            "follows_you": FOLLOWS_YOU_WEIGHT * (candidate.id in followers),
-            "interactions": INTERACTION_WEIGHT * math.log1p(interactions[candidate.id]),
-        }
+        points = get_points(connected, candidate.id in followers, interactions[candidate.id])
         score = sum(points.values()) + ACTIVE_WEIGHT * candidate.is_active_author
         # The reason shown is the signal that gave the most points
         candidate.reason = describe(max(points, key=points.get), connected)
@@ -65,17 +61,34 @@ def recommend_users(user, limit):
     return results
 
 
+def get_points(connected, follows_you, interactions):
+    """The points one user gets from each signal. connected: from weigh_connections."""
+    return {
+        "connections": CONNECTION_WEIGHT * sum(weight for weight, _ in connected),
+        "follows_you": FOLLOWS_YOU_WEIGHT * follows_you,
+        "interactions": INTERACTION_WEIGHT * math.log1p(interactions),
+    }
+
+
+def adamic_adar(follow_count):
+    """How much a connection who follows this many users counts."""
+    return 1 / math.log(2 + follow_count)
+
+
 def get_connections(following):
     """{user id: [(weight, username), ...]}: who among `following` follows each user."""
     follows = Follow.objects.filter(
         from_user__in=following, from_user__deleted=False, from_user__is_active=True
-    ).values_list("from_user_id", "from_user__username", "to_user_id")
-    follows = list(follows)
-    follow_counts = Counter(from_id for from_id, _, _ in follows)
+    ).values_list("from_user__username", "to_user_id")
+    return weigh_connections(list(follows))
 
+
+def weigh_connections(follows, weight=adamic_adar):
+    """{user id: [(weight, connection), ...]} from the follows [(connection, user id), ...]."""
+    follow_counts = Counter(connection for connection, _ in follows)
     connections = defaultdict(list)
-    for from_id, username, to_id in follows:
-        connections[to_id].append((1 / math.log(2 + follow_counts[from_id]), username))
+    for connection, user_id in follows:
+        connections[user_id].append((weight(follow_counts[connection]), connection))
     return connections
 
 

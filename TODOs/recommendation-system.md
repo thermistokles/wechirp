@@ -45,11 +45,37 @@ Learn: graph recommendations.
 
 Learn: precision@k, recall@k, baselines.
 
-- [ ] Check whether the seeded likes follow a pattern. If they are random, no method can beat popularity
-- [ ] If so, write a seeder that gives users interests
-- [ ] A command that hides some likes and follows, then checks whether they are recommended
-- [ ] Baselines to compare with: random, most popular, newest
-- [ ] Test on the future (learn from older likes, predict newer ones)
+- [x] Check whether the seeded data follows a pattern. It does, so no new seeder is needed: people who like the same posts overlap 1.8 times as much as in shuffled likes, 65% of likes are on posts by followed authors, and 65% of follows are mutual
+- [x] `python manage.py evaluate_recommendations`: hides some likes and follows, then checks whether they are recommended
+- [x] Baselines to compare with: random, most popular, newest
+- [x] Test on the future (`--split time`: learn from what came before a moment, predict what came after)
+
+Results on 2026-12-27, recall@10 (how much of what was hidden is in the first 10). Differences smaller than about 2 to 3 points may be chance:
+
+| Users to follow | Random split | Time split |
+|---|---|---|
+| Random | 3.6% | 3.6% |
+| Most followed | 18.2% | 17.6% |
+| Connections, only counted | 33.2% | 32.4% |
+| Connections, `1 / ln(1 + n)` | 34.1% | 33.2% |
+| Connections, `1 / ln(2 + n)` | 34.1% | 33.1% |
+| Follows you | 37.1% | 34.6% |
+| Full mix (the app) | 40.1% | 37.4% |
+| Best possible | 88.1% | 88.1% |
+
+| Posts (baselines for stage 3) | Random split | Time split |
+|---|---|---|
+| Random | 0.3% | 0.0% |
+| Newest | 0.0% | 8.0% |
+| Most liked | 2.8% | 0.0% |
+| Newest, followed authors | 3.0% | 31.6% |
+| Most liked, followed authors | 6.0% | 5.7% |
+
+Keep in mind:
+
+- The follow and like times are random, so for follows the time split is just another random split. For posts it favours new posts, because likes were placed soon after each post.
+- "Interactions" probably looks better than it is: people like posts by those they already follow, and those likes stay visible when the follow is hidden.
+- For posts, use the time split to judge stage 3: it matches how a feed is used.
 
 ### Stage 3: Home tabs
 

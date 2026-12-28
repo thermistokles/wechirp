@@ -197,6 +197,15 @@ docker compose exec backend python manage.py shell -c "from users.models import 
 
 > **Warning:** this permanently deletes the demo accounts for everyone using the shared database, along with their posts, comments, likes and follows. Comments and likes that other people added to demo posts are deleted too.
 
+### Measuring the recommendations
+
+This hides some follows and likes, and measures how many of them each way of recommending finds. It only reads the database:
+
+```bash
+docker compose exec backend python manage.py evaluate_recommendations                # hides a random 20%
+docker compose exec backend python manage.py evaluate_recommendations --split time   # hides the latest 20%
+```
+
 ## Roadmap
 
 - Recommended posts, and a feed of the users you follow: see [the plan](TODOs/recommendation-system.md)
