@@ -12,7 +12,7 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
   - `backend/backend/images.py`: checks and converts uploaded photos, for both apps; `videos.py`: the same for videos, with ffmpeg; `media.py`: serves uploads in development, with range requests
   - `backend/backend/celery.py`: background jobs (Celery, with Redis as the queue); the jobs are in `posts/tasks.py`
   - `backend/posts/`: `Post`, `Comment`, `Media` (photos and videos) and likes; points at the user model through `settings.AUTH_USER_MODEL`
-  - `backend/recommendations/`: who to follow (`users.py` has the scoring and its weights); no models of its own. The plan for the next stages is in [TODOs/recommendation-system.md](TODOs/recommendation-system.md)
+  - `backend/recommendations/`: who to follow (`users.py` has the scoring and its weights); no models of its own. `evaluation.py` measures it against baselines (`manage.py evaluate_recommendations`, read-only): run it before and after changing the scoring. The plan for the next stages is in [TODOs/recommendation-system.md](TODOs/recommendation-system.md)
 - **frontend/**: React 19 + Vite + React Router + MUI + TanStack Query + Tiptap editor + Axios; tests with Vitest + React Testing Library
   - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
   - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
