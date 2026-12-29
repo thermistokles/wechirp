@@ -126,8 +126,8 @@ This starts four containers:
 |---------|-----|-------|
 | `frontend` | http://localhost:5173 | Vite dev server with hot reload |
 | `backend` | http://localhost:8000 | Runs migrations, then Django's dev server with auto-reload |
-| `worker` | | Celery: converts videos and deletes unused uploads |
-| `redis` | localhost:6379 | The queue for the worker, and the saved "For you" feeds; only reachable from your machine |
+| `worker` | | Celery: converts videos, deletes unused uploads and compares posts for the "For you" feed |
+| `redis` | localhost:6379 | The queue for the worker, the saved "For you" feeds and similar posts; only reachable from your machine |
 
 There is no database container. The backend connects to the shared PostgreSQL database set by the `POSTGRES_*` variables in `.env`. It runs on the host's network, so `POSTGRES_HOST` means the same thing as when you run the backend locally.
 
@@ -197,6 +197,14 @@ docker compose exec backend python manage.py shell -c "from users.models import 
 ```
 
 > **Warning:** this permanently deletes the demo accounts for everyone using the shared database, along with their posts, comments, likes and follows. Comments and likes that other people added to demo posts are deleted too.
+
+### Similar posts
+
+"For you" also uses which posts are liked by the same people. The worker works this out every hour. The first time, or to see new likes count at once, run it by hand (it only reads the database, and saves the result in Redis):
+
+```bash
+docker compose exec backend python manage.py update_similar_posts
+```
 
 ### Measuring the recommendations
 

@@ -203,7 +203,8 @@ mimetypes.add_type('image/webp', '.webp')
 CACHES = {
     # Rate limits
     'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
-    # Each user's ranked "For you" feed (recommendations/feed.py). Database 1: the queue is in 0.
+    # Each user's ranked "For you" feed (recommendations/feed.py), and which posts are similar
+    # (recommendations/similar_posts.py). Database 1: the queue is in 0.
     'feeds': {
         'BACKEND': 'django.core.cache.backends.redis.RedisCache',
         'LOCATION': os.environ.get('FEED_CACHE_URL', 'redis://localhost:6379/1'),
@@ -225,6 +226,10 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
     'delete-unused-media': {
         'task': 'posts.tasks.delete_unused_media',
+        'schedule': timedelta(hours=1),
+    },
+    'update-similar-posts': {
+        'task': 'recommendations.tasks.update_similar_posts',
         'schedule': timedelta(hours=1),
     },
 }

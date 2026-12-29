@@ -9,6 +9,12 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from PIL import Image
 
+# For override_settings(CACHES=...) in tests of the feeds, so they don't need Redis
+LOCAL_CACHES = {
+    name: {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": name}
+    for name in ("default", "feeds")
+}
+
 
 def make_photo(size=(60, 40), format="JPEG", mode="RGB", name="photo.jpg", **options):
     output = BytesIO()

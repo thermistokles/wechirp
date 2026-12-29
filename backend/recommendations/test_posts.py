@@ -9,6 +9,7 @@ from django.utils import timezone
 from redis.exceptions import ConnectionError as RedisConnectionError
 from rest_framework.test import APITestCase
 
+from backend.testing import LOCAL_CACHES
 from posts.models import Comment, Post
 from users.models import User
 
@@ -16,10 +17,6 @@ from .feed import FRESH_FOR
 from .posts import Candidate, get_affinity, get_score, spread_authors
 
 NOW = timezone.now()
-LOCAL_CACHES = {
-    name: {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": name}
-    for name in ("default", "feeds")
-}
 
 
 def candidate(id=1, author_id=1, hours=0, likes=0, commenters=0):
@@ -156,9 +153,9 @@ class ForYouTests(APITestCase):
 
     def test_works_without_redis(self):
         posts = [self.make_post(self.friend, hours=hour) for hour in range(1, 26)]
-        broken = mock.Mock(**{f"{name}.side_effect": RedisConnectionError for name in ("get", "set")})
+        broken = mock.Mock(**{f"{name}.side_effect": RedisConnectionError for name in ("get", "get_many", "set")})
         with mock.patch("recommendations.feed.caches", {"feeds": broken}):
-            with self.assertLogs("recommendations.feed", "WARNING"):
+            with self.assertLogs("recommendations", "WARNING"):
                 first = self.get()
                 self.assertEqual(self.ids(first["next"]), [post.id for post in posts[20:]])
 

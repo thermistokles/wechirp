@@ -1,10 +1,11 @@
 """The "For you" feed.
 
 1. Candidates: a few hundred posts from several sources (see get_candidate_ids).
-2. Score: (1 + ln(1 + likes + 2 x commenters)) / (age in hours + 2) x affinity. The first part
+2. Score: (1 + ln(1 + likes + 2 x commenters)) / (age in hours + 2) x affinity x taste. The first part
    is popularity that fades with time, like the Hacker News ranking. The logarithm keeps one
    very popular post from winning everywhere. Affinity is how close the user is to the author,
-   and makes it personal.
+   and taste is how much the post is liked by people who like the same posts as the user
+   (similar_posts.py). These two make it personal.
 3. Order: best first, without long runs of one author.
 
 feed.py saves the result, so scrolling isn't disturbed by scores that change meanwhile.
@@ -20,6 +21,7 @@ from django.utils import timezone
 from posts.models import Comment, Like, Post
 from users.models import Follow
 
+from .similar_posts import get_similarity
 from .users import get_interactions
 
 # Chosen with `python manage.py evaluate_recommendations --split time`: see the results in
@@ -28,6 +30,7 @@ COMMENTER_WEIGHT = 2
 GRAVITY = 1  # Higher: older posts sink faster
 FOLLOWED_AFFINITY = 5  # Strangers have 1
 INTERACTION_AFFINITY = 2
+SIMILARITY_WEIGHT = 2  # The best match gets 1 + this times the points
 
 PER_SOURCE = 200
 POPULAR_PERIOD = timedelta(days=14)
@@ -46,11 +49,12 @@ def recommend_posts(user):
     """The ids of the posts for `user`, best first."""
     now = timezone.now()
     following = set(Follow.objects.filter(from_user=user).values_list("to_user_id", flat=True))
-    candidates = get_candidates(get_candidate_ids(user, following, now))
-    return rank(candidates, following, get_interactions(user), now)
+    similarity = get_similarity(user)
+    candidates = get_candidates(get_candidate_ids(user, following, similarity, now))
+    return rank(candidates, following, get_interactions(user), similarity, now)
 
 
-def get_candidate_ids(user, following, now):
+def get_candidate_ids(user, following, similarity, now):
     # Not your own posts, and not what you liked already
     posts = (
         Post.objects.filter(deleted=False, user__deleted=False, user__is_active=True)
@@ -72,7 +76,14 @@ def get_candidate_ids(user, following, now):
     ids = set()
     for source in sources:
         ids.update(source.values_list("id", flat=True)[:PER_SOURCE])
+    # Posts liked by people who like the same posts
+    similar = posts.filter(id__in=similarity.keys()).values_list("id", flat=True)
+    ids.update(get_most_similar(similarity, similar))
     return ids
+
+
+def get_most_similar(similarity, ids):
+    return sorted(ids, key=lambda post_id: (-similarity[post_id], -post_id))[:PER_SOURCE]
 
 
 def get_candidates(ids):
@@ -107,12 +118,19 @@ def get_score(post, affinity, now):
     return points / (hours + 2) ** GRAVITY * affinity
 
 
-def rank(candidates, following, interactions, now):
+def get_taste(similarity, best):
+    """From 1 for a post that isn't similar to what the user liked, to the most for the best match."""
+    return 1 + SIMILARITY_WEIGHT * similarity / best if best else 1
+
+
+def rank(candidates, following, interactions, similarity, now):
     """The ids of the candidates, best first."""
+    best = max((similarity[post.id] for post in candidates), default=0)
     scores = {
         post: get_score(
             post, get_affinity(post.author_id in following, interactions[post.author_id]), now
         )
+        * get_taste(similarity[post.id], best)
         for post in candidates
     }
     # The id breaks ties, so the order is the same each time

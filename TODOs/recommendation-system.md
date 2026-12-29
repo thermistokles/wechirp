@@ -112,9 +112,29 @@ Two settings did slightly better by nearly hiding authors the user doesn't follo
 
 Learn: "people who liked this also liked".
 
-- [ ] Compute how similar posts are from who liked them, on a schedule with Celery
-- [ ] Use it as another source of candidates for For you
-- [ ] Compare with stage 3 using the evaluation from stage 2
+- [x] Compute how similar posts are from who liked them, every hour with Celery (`recommendations/similar_posts.py`), saved in Redis
+- [x] Use it as another source of candidates for For you, and as a boost: the best match gets 3 times the points
+- [x] Compare with stage 3 using the evaluation from stage 2
+
+Recall@10 with the time split, on 2026-12-28:
+
+| Posts | Held out (0.2) | Six earlier moments |
+|---|---|---|
+| Newest, followed authors | 31.6% | 20.0% |
+| For you, stage 3 | 31.1% | 20.0% |
+| For you, with similar likes | 38.1% | 23.5% |
+| Gain on stage 3 | +7.0 ± 3.9 | +3.5 ± 1.8 |
+| Gain on the baseline | +6.5 ± 5.8 | +3.5 ± 3.0 |
+
+The margins here compare the two feeds for the same user, so they are smaller than those the command prints. The settings were chosen on the earlier moments (`--share` 0.35 to 0.85). The held-out period was looked at more than once, so its gain may be a little flattering.
+
+What was learned:
+
+- On its own it's weak (10.0%). It works as a boost for a feed that already knows what is new and who you follow.
+- New posts have few likes, and nothing can be said about a post with none. That's what stage 5 is for.
+- How many similar posts are kept for each post matters: with 50 the gain was only +1.4, with 500 it's +3.5, with no limit +3.8.
+- Comparing users, or authors, instead of posts gave smaller gains.
+- With the random split there is no gain: there, how new a post is counts against the feed.
 
 ### Stage 5: embeddings
 
