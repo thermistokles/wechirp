@@ -7,8 +7,9 @@ import UserLink, { AvatarLink } from './UserLink';
 import { useAuth } from '../auth/useAuth';
 import { formatDate } from '../utils/formatDate';
 
-// One user in a list: avatar and name (both link to the profile), join date and a follow button
-export default function UserListItem({ user, isFollowing, sx }) {
+// One user in a list: avatar and name (both link to the profile), a line of detail
+// (the join date unless given) and a follow button
+export default function UserListItem({ user, isFollowing, detail, sx }) {
   const { user: currentUser } = useAuth();
 
   return (
@@ -21,7 +22,7 @@ export default function UserListItem({ user, isFollowing, sx }) {
           <UserLink userId={user.id}>{user.username}</UserLink>
         </Typography>
         <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-          Joined {formatDate(user.created_at)}
+          {detail ?? `Joined ${formatDate(user.created_at)}`}
         </Typography>
       </Box>
       {/* You can't follow yourself */}

@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/', main),
     path('api/', include('users.urls')),
     path('api/', include('posts.urls')),
+    path('api/', include('recommendations.urls')),
 ]
 
 # Uploaded files, in development only: this adds nothing when DEBUG is off

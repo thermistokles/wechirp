@@ -19,6 +19,7 @@ class Post(models.Model):
     # Users who liked the post
     likes = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
+        through="Like",
         related_name="liked_posts",
         blank=True
     )
@@ -34,6 +35,27 @@ class Post(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.content[:30]}"
+
+
+class Like(models.Model):
+    """A user's like on a post. Use Post.likes and User.liked_posts."""
+
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="+"
+    )
+    # Empty for likes from before this was recorded
+    created_at = models.DateTimeField(auto_now_add=True, null=True)
+
+    class Meta:
+        # The table Django made for Post.likes before this model was added
+        db_table = "posts_post_likes"
+        unique_together = [("post", "user")]
+
+    def __str__(self):
+        return f"{self.user_id} likes post {self.post_id}"
 
 
 class Comment(models.Model):
