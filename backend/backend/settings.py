@@ -200,6 +200,19 @@ MEDIA_ROOT = os.environ.get('MEDIA_ROOT') or BASE_DIR / 'media'
 # Python 3.12 doesn't know this type by itself, and would serve photos as unknown files
 mimetypes.add_type('image/webp', '.webp')
 
+CACHES = {
+    # Rate limits
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    # Each user's ranked "For you" feed (recommendations/feed.py). Database 1: the queue is in 0.
+    'feeds': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': os.environ.get('FEED_CACHE_URL', 'redis://localhost:6379/1'),
+        'KEY_PREFIX': 'feeds',
+        # The feed also works without Redis, so don't wait long for it
+        'OPTIONS': {'socket_connect_timeout': 1, 'socket_timeout': 1},
+    },
+}
+
 # Background jobs (backend/celery.py). Redis holds the queue.
 CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
 # Results are saved in the database by the jobs themselves

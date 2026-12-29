@@ -19,6 +19,7 @@ from .evaluation import (
     split_randomly,
     summarize,
 )
+from .posts import recommend_posts
 from .users import recommend_users
 
 NOW = timezone.now()
@@ -89,6 +90,15 @@ class MethodTests(TestCase):
             self.assertEqual(
                 methods["full mix (the app)"](user.id, 13),
                 [found.id for found in recommend_users(user, 13)],
+            )
+
+    def test_for_you_is_what_the_app_recommends(self):
+        data = load_data()
+        now = timezone.now()
+        methods = get_post_methods(data, data.likes, now, random.Random(1))
+        for user in self.users:
+            self.assertEqual(
+                methods["for you (the app)"](user.id, 50), recommend_posts(user), user
             )
 
     def test_methods_never_recommend_what_is_known(self):

@@ -1,6 +1,6 @@
 import logging
 
-from django.db.models import Count
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from kombu.exceptions import OperationalError
 from rest_framework import generics, status
@@ -10,6 +10,7 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from .models import Post, Comment, Media
 from .pagination import PostCursorPagination
+from .queries import get_posts
 from .serializers import (
     CommentSerializer,
     MediaSerializer,
@@ -30,11 +31,14 @@ class PostView(generics.ListCreateAPIView):
     def get_queryset(self):
         # Newest first, without soft-deleted posts (the paginator sets the order).
         # ?user_id=<id> returns only that user's posts (for profile pages).
-        queryset = (
-            Post.objects.filter(deleted=False)
-            .annotate(comment_count=Count('comments'))
-            .prefetch_related('media')
-        )
+        # ?feed=following returns those of the users you follow, and your own.
+        queryset = get_posts()
+        feed = self.request.query_params.get('feed')
+        if feed is not None:
+            if feed != 'following':
+                raise ValidationError({"feed": ["Must be 'following'."]})
+            user = self.request.user
+            queryset = queryset.filter(Q(user=user) | Q(user__in=user.following.all()))
         user_id = self.request.query_params.get('user_id')
         if user_id is not None:
             if not user_id.isdigit():

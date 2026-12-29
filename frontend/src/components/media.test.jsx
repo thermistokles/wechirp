@@ -14,6 +14,7 @@ beforeEach(() => {
   let nextId = 1;
   mockApi('GET', '/users', () => [200, users()]);
   mockApi('GET', '/post', () => [200, postPage(posts)]);
+  mockApi('GET', '/recommendations/posts', () => [200, postPage(posts)]);
   mockApi('POST', '/media', () => [201, { id: nextId++, url: 'http://api.test/p.webp' }]);
 });
 

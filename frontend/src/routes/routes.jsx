@@ -7,10 +7,11 @@ import AuthLayout from '../layouts/AuthLayout';
 import PublicLayout from '../layouts/PublicLayout';
 import RootLayout from '../layouts/RootLayout';
 import Landing from '../pages/Landing';
-import { feedQuery, userPostsQuery } from '../queries/posts';
+import { feedQueries, userPostsQuery } from '../queries/posts';
 import { queryClient } from '../queries/queryClient';
 import { recommendedUsersQuery } from '../queries/recommendations';
 import { userQuery, usersQuery } from '../queries/users';
+import { getFeedName } from '../utils/feeds';
 import ProtectedRoute from './ProtectedRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
 
@@ -26,9 +27,9 @@ const page = (load) => () => load().then((module) => ({ Component: module.defaul
 // Logged-out visitors are redirected by ProtectedRoute, so there's nothing to load.
 const prefetch =
   (queriesFor) =>
-  ({ params }) => {
+  ({ params, request }) => {
     if (tokenStorage.getAccess()) {
-      for (const query of queriesFor(params)) {
+      for (const query of queriesFor(params, new URL(request.url).searchParams)) {
         if (query.initialPageParam !== undefined) queryClient.prefetchInfiniteQuery(query);
         else queryClient.prefetchQuery(query);
       }
@@ -82,7 +83,7 @@ export const routes = [
               {
                 path: '/dashboard',
                 lazy: page(() => import('../pages/Dashboard')),
-                loader: prefetch(() => [feedQuery]),
+                loader: prefetch((_params, search) => [feedQueries[getFeedName(search)]]),
               },
               { path: '/people', lazy: page(() => import('../pages/People')) },
               {

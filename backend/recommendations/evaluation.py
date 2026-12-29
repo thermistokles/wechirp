@@ -22,6 +22,7 @@ from django.utils import timezone
 from posts.models import Comment, Like, Post
 from users.models import Follow, User
 
+from .posts import PER_SOURCE, POPULAR_PERIOD, Candidate, rank
 from .users import ACTIVE_PERIOD, ACTIVE_WEIGHT, get_points, weigh_connections
 
 # With fewer follows or likes than this, a user isn't tested with a random split
@@ -240,7 +241,7 @@ def get_user_methods(data, follows, now, rng):
     }
 
 
-# Methods for posts: the baselines that a real one has to beat
+# Methods for posts
 
 
 def get_post_methods(data, likes, now, rng):
@@ -257,6 +258,33 @@ def get_post_methods(data, likes, now, rng):
     for post_id in posts:
         seen[data.posts[post_id][0]].add(post_id)
 
+    likers, commenters = defaultdict(set), defaultdict(set)
+    interactions = defaultdict(Counter)
+    for rows, people in ((likes, likers), (before(data.comments, now), commenters)):
+        for user_id, post_id in {row[:2] for row in rows}:
+            people[post_id].add(user_id)
+            interactions[user_id][data.posts[post_id][0]] += 1
+    recently_popular = sorted(
+        (post_id for post_id in posts if data.posts[post_id][1] >= now - POPULAR_PERIOD),
+        key=lambda post_id: (-len(likers[post_id]), -post_id),
+    )
+
+    def for_you(user_id, k):
+        # The same sources as get_candidate_ids
+        followed = following[user_id]
+        sources = [
+            (post_id for post_id in newest if data.posts[post_id][0] in followed),
+            (post_id for post_id in newest if likers[post_id] & followed),
+            recently_popular,
+            newest,
+        ]
+        ids = {post_id for source in sources for post_id in take(source, seen[user_id], PER_SOURCE)}
+        candidates = [
+            Candidate(post_id, *data.posts[post_id], len(likers[post_id]), len(commenters[post_id]))
+            for post_id in ids
+        ]
+        return rank(candidates, followed, interactions[user_id], now)[:k]
+
     def from_ranking(ranking, followed_only=False):
         def recommend(user_id, k):
             items = ranking
@@ -272,6 +300,7 @@ def get_post_methods(data, likes, now, rng):
         "most liked": from_ranking(popular),
         "newest, followed authors": from_ranking(newest, followed_only=True),
         "most liked, followed authors": from_ranking(popular, followed_only=True),
+        "for you (the app)": for_you,
     }
 
 

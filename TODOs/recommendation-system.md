@@ -16,7 +16,7 @@ Recommends users to follow and posts to read. The goal is to learn how recommend
 
 ## Steps
 
-One branch and pull request per stage.
+All stages are made on the `feature/user-recommendations` branch.
 
 ### Groundwork
 
@@ -81,13 +81,32 @@ Keep in mind:
 
 Learn: choosing candidates, ranking, stable paging.
 
-- [ ] Following feed
-- [ ] For you candidates: recent posts from people you follow, posts they liked, popular posts
-- [ ] Rank by `(1 + likes + 2 × distinct commenters) / (age in hours + 2)^1.5 × affinity`, with the weights in one place
-- [ ] Leave out your own posts and ones you liked; limit posts in a row by one author
-- [ ] Save each user's ranked ids in Redis for about 15 minutes, so scrolling doesn't repeat or skip posts
-- [ ] Popular and recent posts for new accounts, who see this tab first
-- [ ] Tabs on Home, with For you as the default
+- [x] Following feed: `GET /api/post?feed=following`, with your own posts too
+- [x] For you: `GET /api/recommendations/posts`
+- [x] Candidates: newest from people you follow, posts they liked, popular in the last 14 days, newest from everyone (up to 200 each)
+- [x] Rank them, with the weights in one place (`recommendations/posts.py`)
+- [x] Leave out your own posts and ones you liked; at most 2 posts in a row by one author
+- [x] Save each user's ranked ids in Redis, so scrolling doesn't repeat or skip posts. A new ranking after 15 minutes
+- [x] Popular and recent posts for new accounts, who see this tab first
+- [x] Tabs on Home, with For you as the default. After posting, Following opens, since For you leaves out your own posts
+
+The formula that was planned did worse than simply showing the newest posts from people you follow, so it was changed:
+
+- Planned: `(1 + likes + 2 × commenters) / (hours + 2)^1.5 × affinity`, affinity 2 for followed authors, `+ 0.5 × ln(1 + interactions)`
+- Now: `(1 + ln(1 + likes + 2 × commenters)) / (hours + 2) × affinity`, affinity 5 for followed authors, `+ 2 × ln(1 + interactions)`
+
+The weights were chosen with the time split at earlier moments (`--share` 0.4 to 0.7), and then checked at 0.2. Recall@10 at 0.2, on 2026-12-28:
+
+| Posts | Time split |
+|---|---|
+| Newest | 8.0% |
+| For you, as planned | 20.0% |
+| For you, now | 31.1% |
+| Newest, followed authors | 31.6% |
+
+So For you is about as good as the best baseline (the margin is ±7 points), not better. Unlike the baseline, it also shows authors the user doesn't follow. Stage 4 has to do better than both.
+
+Two settings did slightly better by nearly hiding authors the user doesn't follow (affinity 20). They weren't used, because finding new authors is a goal of this feed. This test can't measure that goal.
 
 ### Stage 4: collaborative filtering
 

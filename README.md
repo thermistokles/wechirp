@@ -21,7 +21,7 @@ wechirp/
 │   ├── backend/        # Project settings and root URLs
 │   ├── users/          # App: custom User model, auth, follow/unfollow
 │   ├── posts/          # App: posts, comments, likes
-│   └── recommendations/  # App: who to follow
+│   └── recommendations/  # App: who to follow, the "For you" feed
 └── frontend/           # React + Vite single-page app
     └── src/
         ├── main.jsx        # Providers: theme, TanStack Query, auth
@@ -45,7 +45,7 @@ wechirp/
 - Rich-text (WYSIWYG) editor with a formatting toolbar for posts, comments and bios (posts and comments: 280 characters, bios: 160)
 - Up to 4 photos or 1 video per post (button, paste or drag and drop), and profile pictures
 - A full-screen photo viewer (buttons, arrow keys or swiping)
-- An infinite-scrolling feed, newest first
+- Two infinite-scrolling feeds: "For you" (ranked for you) and "Following" (newest first)
 - Like and unlike posts, follow and unfollow users (shown at once, before the server answers)
 - See who liked a post
 - Comment on posts
@@ -81,12 +81,13 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | POST | `/api/password-reset/confirm/` | Set a new password; body: `{ "uid", "token", "new_password" }` from the link |
 | GET  | `/api/users` | List users |
 | PATCH | `/api/users?action=follow` / `unfollow` | Follow or unfollow; body: `{ "followee_id": <id> }` |
+| GET | `/api/recommendations/posts` | The "For you" feed, best first, in the same shape as `/api/post`. Leaves out your own posts and those you liked; the order is kept for 15 minutes |
 | GET | `/api/recommendations/users` | Users you may want to follow, best first, each with a `reason`; 10 unless you set `?limit=` (up to 50) |
 | GET  | `/api/user/<id>/` | One user's profile: username, bio, join date, follower, following and post counts |
 | GET / PATCH | `/api/user/me/` | Your own account / change your `email` and `bio` (HTML; 160 visible characters at most) |
 | PUT / DELETE | `/api/user/me/avatar/` | Set your profile picture (multipart form, `file`) / remove it |
 | POST | `/api/password/change/` | Change your password; body: `{ "current_password", "new_password" }`; limited to 10 requests an hour |
-| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post; body: `{ "content", "media": [{ "id" }] }`, with at least one of the two |
+| GET / POST | `/api/post` | List posts, newest first, with comment counts (filter with `?user_id=<id>`, or `?feed=following` for the users you follow and yourself), 20 per page: `{ next, previous, results }`; follow the `next` URL (`?cursor=...`) for more, `?page_size=` up to 50 / create a post; body: `{ "content", "media": [{ "id" }] }`, with at least one of the two |
 | POST | `/api/media` | Upload a photo (JPEG, PNG or WebP, up to 10 MB) or video (MP4, MOV or WebM, up to 50 MB and 3 minutes) for a new post (multipart form, `file`); limited to 100 uploads an hour. A video starts with `status: "processing"` |
 | GET | `/api/media/<id>` | One of your uploads that isn't in a post yet, to see when a video is `ready`, or why it `failed` |
 | DELETE | `/api/media/<id>` | Delete one of your uploads that isn't in a post yet |
@@ -126,7 +127,7 @@ This starts four containers:
 | `frontend` | http://localhost:5173 | Vite dev server with hot reload |
 | `backend` | http://localhost:8000 | Runs migrations, then Django's dev server with auto-reload |
 | `worker` | | Celery: converts videos and deletes unused uploads |
-| `redis` | localhost:6379 | The queue for the worker; only reachable from your machine |
+| `redis` | localhost:6379 | The queue for the worker, and the saved "For you" feeds; only reachable from your machine |
 
 There is no database container. The backend connects to the shared PostgreSQL database set by the `POSTGRES_*` variables in `.env`. It runs on the host's network, so `POSTGRES_HOST` means the same thing as when you run the backend locally.
 
@@ -208,7 +209,7 @@ docker compose exec backend python manage.py evaluate_recommendations --split ti
 
 ## Roadmap
 
-- Recommended posts, and a feed of the users you follow: see [the plan](TODOs/recommendation-system.md)
+- Better recommendations: see [the plan](TODOs/recommendation-system.md)
 - Search for posts and users
 
 ## License
