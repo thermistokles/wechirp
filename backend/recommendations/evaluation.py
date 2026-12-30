@@ -22,6 +22,8 @@ from django.utils import timezone
 from posts.models import Comment, Like, Post
 from users.models import Follow, User
 
+from .posts import PER_SOURCE, POPULAR_PERIOD, Candidate, get_most_similar, rank
+from .similar_posts import add_up, compare_posts
 from .users import ACTIVE_PERIOD, ACTIVE_WEIGHT, get_points, weigh_connections
 
 # With fewer follows or likes than this, a user isn't tested with a random split
@@ -240,7 +242,7 @@ def get_user_methods(data, follows, now, rng):
     }
 
 
-# Methods for posts: the baselines that a real one has to beat
+# Methods for posts
 
 
 def get_post_methods(data, likes, now, rng):
@@ -257,6 +259,49 @@ def get_post_methods(data, likes, now, rng):
     for post_id in posts:
         seen[data.posts[post_id][0]].add(post_id)
 
+    likers, commenters = defaultdict(set), defaultdict(set)
+    interactions = defaultdict(Counter)
+    for rows, people in ((likes, likers), (before(data.comments, now), commenters)):
+        for user_id, post_id in {row[:2] for row in rows}:
+            people[post_id].add(user_id)
+            interactions[user_id][data.posts[post_id][0]] += 1
+    recently_popular = sorted(
+        (post_id for post_id in posts if data.posts[post_id][1] >= now - POPULAR_PERIOD),
+        key=lambda post_id: (-len(likers[post_id]), -post_id),
+    )
+
+    similar = compare_posts([row[:2] for row in likes])
+    liked = defaultdict(set)
+    for user_id, post_id, _ in likes:
+        liked[user_id].add(post_id)
+    known = set(posts)
+
+    def get_similar(user_id):
+        similarity = add_up(similar, liked[user_id])
+        return similarity, similarity.keys() & known - seen[user_id]
+
+    def similar_likes(user_id, k):
+        similarity, ids = get_similar(user_id)
+        return get_most_similar(similarity, ids)[:k]
+
+    def for_you(user_id, k, with_similar=True):
+        # The same sources as get_candidate_ids
+        followed = following[user_id]
+        similarity, similar_ids = get_similar(user_id) if with_similar else (Counter(), ())
+        sources = [
+            (post_id for post_id in newest if data.posts[post_id][0] in followed),
+            (post_id for post_id in newest if likers[post_id] & followed),
+            recently_popular,
+            newest,
+        ]
+        ids = {post_id for source in sources for post_id in take(source, seen[user_id], PER_SOURCE)}
+        ids.update(get_most_similar(similarity, similar_ids))
+        candidates = [
+            Candidate(post_id, *data.posts[post_id], len(likers[post_id]), len(commenters[post_id]))
+            for post_id in ids
+        ]
+        return rank(candidates, followed, interactions[user_id], similarity, now)[:k]
+
     def from_ranking(ranking, followed_only=False):
         def recommend(user_id, k):
             items = ranking
@@ -272,6 +317,9 @@ def get_post_methods(data, likes, now, rng):
         "most liked": from_ranking(popular),
         "newest, followed authors": from_ranking(newest, followed_only=True),
         "most liked, followed authors": from_ranking(popular, followed_only=True),
+        "similar likes": similar_likes,
+        "for you, no similar likes": lambda user_id, k: for_you(user_id, k, with_similar=False),
+        "for you (the app)": for_you,
     }
 
 

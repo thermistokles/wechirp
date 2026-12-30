@@ -9,7 +9,7 @@ const session = { access: 'access-1', refresh: 'refresh-1', user: alice };
 
 // What the logged-in pages load: the feed and the people list
 function mockAppData(posts = [makePost({ content: '<p>First post</p>' })]) {
-  mockApi('GET', '/post', () => [200, postPage(posts)]);
+  mockApi('GET', '/recommendations/posts', () => [200, postPage(posts)]);
   mockApi('GET', '/users', () => [200, users()]);
 }
 
@@ -43,7 +43,9 @@ describe('logging in', () => {
     // "Remember me" is on by default: the session survives closing the browser
     expect(localStorage.getItem('access_token')).toBe('access-1');
     // Later requests carry the token
-    expect(requests.find((r) => r.path === '/post').headers.Authorization).toBe('Bearer access-1');
+    expect(requests.find((r) => r.path === '/recommendations/posts').headers.Authorization).toBe(
+      'Bearer access-1',
+    );
   });
 
   it('keeps the session only until the browser closes without "Remember me"', async () => {
@@ -169,7 +171,12 @@ describe('a logged-in session', () => {
     logIn();
     mockAppData();
     // The first feed request finds the access token expired
-    mockApi('GET', '/post', () => [401, { detail: 'Token is invalid or expired' }], { times: 1 });
+    mockApi(
+      'GET',
+      '/recommendations/posts',
+      () => [401, { detail: 'Token is invalid or expired' }],
+      { times: 1 },
+    );
     mockApi('POST', '/token/refresh/', (request) => {
       expect(request.body).toEqual({ refresh: 'refresh-1' });
       return [200, { access: 'access-2', refresh: 'refresh-2' }];
@@ -177,7 +184,7 @@ describe('a logged-in session', () => {
     renderApp('/dashboard');
 
     expect(await screen.findByText('First post')).toBeInTheDocument();
-    const feedRequests = requests.filter((r) => r.path === '/post');
+    const feedRequests = requests.filter((r) => r.path === '/recommendations/posts');
     expect(feedRequests.at(-1).headers.Authorization).toBe('Bearer access-2');
     // The backend rotates refresh tokens, so the new one is kept
     expect(localStorage.getItem('access_token')).toBe('access-2');
@@ -186,7 +193,10 @@ describe('a logged-in session', () => {
 
   it('logs out when the session can no longer be refreshed', async () => {
     logIn();
-    mockApi('GET', '/post', () => [401, { detail: 'Token is invalid or expired' }]);
+    mockApi('GET', '/recommendations/posts', () => [
+      401,
+      { detail: 'Token is invalid or expired' },
+    ]);
     mockApi('GET', '/users', () => [401, { detail: 'Token is invalid or expired' }]);
     mockApi('POST', '/token/refresh/', () => [401, { detail: 'Token is blacklisted' }]);
     const { router } = renderApp('/dashboard');

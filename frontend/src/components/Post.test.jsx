@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PostList from './PostList';
 import { queryClient } from '../queries/queryClient';
-import { postKeys, usePosts } from '../queries/posts';
+import { postKeys, useFeed } from '../queries/posts';
 import { makePost, users } from '../test/data';
 import { mockApi, neverResolves, requests } from '../test/fakeApi';
 import { alice, bob, logIn, renderWithProviders } from '../test/render';
@@ -21,12 +21,12 @@ vi.mock('./RichText', async (importOriginal) => {
 });
 
 function Feed() {
-  return <PostList query={usePosts()} emptyState={<p>Nothing here</p>} />;
+  return <PostList query={useFeed('following')} emptyState={<p>Nothing here</p>} />;
 }
 
 // Puts the posts in the feed cache, as a loaded first page, and renders the feed
 function renderFeed(posts) {
-  queryClient.setQueryData(postKeys.feed, {
+  queryClient.setQueryData(postKeys.following, {
     pages: [{ posts, nextCursor: null }],
     pageParams: [null],
   });
@@ -206,10 +206,10 @@ describe('PostList', () => {
     const first = makePost({ content: '<p>first page</p>' });
     const second = makePost({ content: '<p>second page</p>' });
     mockApi('GET', '/post', (request) => {
-      expect(request.params).toEqual({ cursor: 'abc' });
+      expect(request.params).toEqual({ cursor: 'abc', feed: 'following' });
       return [200, { next: null, previous: null, results: [second] }];
     });
-    queryClient.setQueryData(postKeys.feed, {
+    queryClient.setQueryData(postKeys.following, {
       pages: [{ posts: [first], nextCursor: 'abc' }],
       pageParams: [null],
     });

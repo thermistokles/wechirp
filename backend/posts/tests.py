@@ -306,3 +306,25 @@ class PhotoTests(TemporaryMediaMixin, APITestCase):
         self.assertEqual(set(Media.objects.all()), {posted, recent})
         self.assertFalse(old.file.storage.exists(old.file.name))
         self.assertTrue(posted.file.storage.exists(posted.file.name))
+
+
+class FollowingFeedTests(APITestCase):
+    url = "/api/post"
+
+    def setUp(self):
+        self.me, self.friend, self.stranger = (
+            User.objects.create_user(username=name, password="pass")
+            for name in ("me", "friend", "stranger")
+        )
+        self.me.following.add(self.friend)
+        self.client.force_authenticate(self.me)
+
+    def test_shows_followed_users_and_yourself_newest_first(self):
+        first = Post.objects.create(user=self.friend, content="1")
+        Post.objects.create(user=self.stranger, content="2")
+        third = Post.objects.create(user=self.me, content="3")
+        response = self.client.get(self.url, {"feed": "following"})
+        self.assertEqual([post["id"] for post in response.data["results"]], [third.id, first.id])
+
+    def test_unknown_feed(self):
+        self.assertEqual(self.client.get(self.url, {"feed": "x"}).status_code, 400)

@@ -3,11 +3,13 @@ from datetime import timedelta
 from io import StringIO
 
 from django.core.management import CommandError, call_command
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from posts.models import Comment, Post
 from users.models import Follow, User
+
+from backend.testing import LOCAL_CACHES
 
 from .evaluation import (
     get_cutoff,
@@ -19,6 +21,8 @@ from .evaluation import (
     split_randomly,
     summarize,
 )
+from .posts import recommend_posts
+from .similar_posts import update_similar_posts
 from .users import recommend_users
 
 NOW = timezone.now()
@@ -89,6 +93,17 @@ class MethodTests(TestCase):
             self.assertEqual(
                 methods["full mix (the app)"](user.id, 13),
                 [found.id for found in recommend_users(user, 13)],
+            )
+
+    @override_settings(CACHES=LOCAL_CACHES)
+    def test_for_you_is_what_the_app_recommends(self):
+        update_similar_posts()
+        data = load_data()
+        now = timezone.now()
+        methods = get_post_methods(data, data.likes, now, random.Random(1))
+        for user in self.users:
+            self.assertEqual(
+                methods["for you (the app)"](user.id, 50), recommend_posts(user), user
             )
 
     def test_methods_never_recommend_what_is_known(self):
