@@ -1,9 +1,11 @@
 from django.urls import path
 
-from .views import CompanyRegisterView, CompanyView
+from .views import AdDetailView, AdListView, CompanyRegisterView, CompanyView
 
 # No "ads" or "advertiser" in the addresses: ad blockers would block the requests
 urlpatterns = [
     path('company/', CompanyView.as_view()),
     path('company/register/', CompanyRegisterView.as_view()),
+    path('company/promotions', AdListView.as_view()),
+    path('company/promotions/<int:pk>', AdDetailView.as_view()),
 ]

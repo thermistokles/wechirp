@@ -9,6 +9,7 @@ import RootLayout from '../layouts/RootLayout';
 import Landing from '../pages/Landing';
 import { companyQuery } from '../queries/company';
 import { feedQueries, userPostsQuery } from '../queries/posts';
+import { promotionsQuery } from '../queries/promotions';
 import { queryClient } from '../queries/queryClient';
 import { recommendedUsersQuery } from '../queries/recommendations';
 import { userQuery, usersQuery } from '../queries/users';
@@ -115,7 +116,17 @@ export const routes = [
             lazy: page(() => import('../layouts/BusinessLayout')),
             loader: prefetch(() => [companyQuery], ADVERTISER),
             children: [
-              { index: true, lazy: page(() => import('../pages/business/Overview')) },
+              {
+                index: true,
+                lazy: page(() => import('../pages/business/Overview')),
+                loader: prefetch(() => [promotionsQuery], ADVERTISER),
+              },
+              { path: 'new', lazy: page(() => import('../pages/business/CreatePromotion')) },
+              {
+                path: 'edit/:promotionId',
+                lazy: page(() => import('../pages/business/EditPromotion')),
+                loader: prefetch(() => [promotionsQuery], ADVERTISER),
+              },
               { path: 'company', lazy: page(() => import('../pages/business/Company')) },
             ],
           },

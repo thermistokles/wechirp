@@ -1,6 +1,8 @@
 import { Outlet } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Toolbar from '@mui/material/Toolbar';
+import AddCircleIcon from '@mui/icons-material/AddCircle';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import BusinessIcon from '@mui/icons-material/Business';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import InsertChartIcon from '@mui/icons-material/InsertChart';
@@ -21,6 +23,12 @@ const NAV_ITEMS = [
     path: '/business',
     icon: <InsertChartOutlinedIcon />,
     activeIcon: <InsertChartIcon />,
+  },
+  {
+    label: 'Create ad',
+    path: '/business/new',
+    icon: <AddCircleOutlineIcon />,
+    activeIcon: <AddCircleIcon />,
   },
   {
     label: 'Company',

@@ -5,13 +5,19 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
 import CloseIcon from '@mui/icons-material/Close';
 
-// The photos or video added to a new post (see useMediaUploads): their upload progress,
+// The photos or video added to a new post or ad (see useMediaUploads): their upload progress,
 // and buttons to remove or retry
-export default function MediaPreviews({ items, onRemove, onRetry, disabled }) {
+export default function MediaPreviews({
+  items,
+  label = 'Photos and videos to post',
+  onRemove,
+  onRetry,
+  disabled,
+}) {
   return (
     <Box
       component="ul"
-      aria-label="Photos and videos to post"
+      aria-label={label}
       sx={{
         listStyle: 'none',
         m: 0,

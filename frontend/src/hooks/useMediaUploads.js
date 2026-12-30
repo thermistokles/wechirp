@@ -13,12 +13,25 @@ let nextKey = 1;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// The photos (up to 4) or video of a post that's being written. Each is uploaded as soon as
+// Photos or a video that were saved before, e.g. in an ad that is being changed
+const toItem = (media) => ({
+  key: `saved-${media.id}`,
+  id: media.id,
+  kind: media.kind,
+  previewUrl: media.url,
+  poster: media.poster,
+  status: 'done',
+  media,
+  saved: true,
+});
+
+// The photos (up to 4) or video of a post or ad that's being written. Each is uploaded as soon as
 // it's added, so posting is quick and a failed upload can be tried again without losing the
 // text. items: [{ key, file, kind: 'image' | 'video', previewUrl, poster, progress, id,
-// error, status: 'uploading' | 'processing' | 'done' | 'error' }]
-export function useMediaUploads() {
-  const [items, setItems] = useState([]);
+// error, status: 'uploading' | 'processing' | 'done' | 'error', media: the server's answer }]
+// savedMedia: what it has already (only read the first time)
+export function useMediaUploads(savedMedia = []) {
+  const [items, setItems] = useState(() => savedMedia.map(toItem));
   // key => { controller, previewUrl }, to stop uploads and free the previews
   const resources = useRef(new Map());
 
@@ -72,7 +85,7 @@ export function useMediaUploads() {
       const media = await waitUntilProcessed(uploaded, signal);
 
       if (!signal.aborted && media.status !== 'failed') {
-        change(key, { status: 'done', id, poster: media.poster });
+        change(key, { status: 'done', id, poster: media.poster, media });
         return;
       }
       if (!signal.aborted) change(key, { status: 'error', error: media.error });
@@ -88,13 +101,14 @@ export function useMediaUploads() {
     let tooMany = false;
     for (const file of files) {
       const problem = getMediaProblem(file);
-      const all = [...items.map((item) => item.file), ...accepted];
+      const count = items.length + accepted.length;
+      const hasVideo = items.some((item) => item.kind === 'video') || accepted.some(isVideo);
       if (problem) notify(problem);
-      else if (isVideo(file) ? all.length > 0 : all.length >= MAX_PHOTOS || all.some(isVideo)) {
+      else if (isVideo(file) ? count > 0 : count >= MAX_PHOTOS || hasVideo) {
         tooMany = true;
       } else accepted.push(file);
     }
-    if (tooMany) notify(`A post can have up to ${MAX_PHOTOS} photos or 1 video.`);
+    if (tooMany) notify(`You can add up to ${MAX_PHOTOS} photos or 1 video.`);
     if (accepted.length === 0) return;
 
     const added = accepted.map((file) => {
@@ -113,14 +127,15 @@ export function useMediaUploads() {
     upload(item);
   };
 
-  const remove = ({ key, id }) => {
+  const remove = ({ key, id, saved }) => {
     release(key);
     setItems((current) => current.filter((item) => item.key !== key));
-    // Uploads without an id yet are deleted by upload(), once it notices
-    if (id) deleteMedia(id).catch(() => {});
+    // Uploads without an id yet are deleted by upload(), once it notices. Saved ones are still
+    // in use until the change is saved; then the server's clean-up deletes them.
+    if (id && !saved) deleteMedia(id).catch(() => {});
   };
 
-  // After posting: the uploads now belong to the post
+  // After posting: the uploads now belong to the post or ad
   const clear = () => {
     items.forEach(({ key }) => release(key));
     setItems([]);

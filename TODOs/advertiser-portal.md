@@ -39,10 +39,10 @@ Three types of account, each with its own access:
 
 A page in the portal with a form for:
 
-- [ ] Text
-- [ ] Link
-- [ ] Photo
-- [ ] Video
+- [x] Text
+- [x] Link
+- [x] Photo
+- [x] Video
 
 ### Showing ads
 
@@ -108,15 +108,16 @@ Each stage has its own branch and pull request.
 - [x] The `ads` app with `Company` (name and type), and its registration
 - [x] Advertisers can't use the member routes, and don't show up in People, profiles or "Who to follow"
 - [x] Frontend: company sign-up, and the portal at `/business` with its own menu and a page for the company
-- [ ] Apply the migrations to the shared database
+- [x] Apply the migrations to the shared database
 
 ### Stage 2: creating ads
 
-- [ ] `Ad`: text, link, photos or a video, and a status (in review, running, paused, rejected, ended)
-- [ ] Only `http` and `https` links
-- [ ] Reuse `Media`. `delete_unused_media` deletes uploads that aren't in a post after 24 hours, so it has to skip those in ads, and a post must not be able to take them
-- [ ] The form, with a preview, and a list of the company's ads
-- [ ] Approve and reject in `/admin/`. A changed ad is reviewed again
+- [x] `Ad`: text, link, photos or a video, and a status (in review, running, paused, rejected). "Ended" comes with budgets
+- [x] Only `http` and `https` links, without a username (`https://bank.com@evil.com` goes to evil.com)
+- [x] Reuse `Media`. `delete_unused_media` skips uploads in ads, and a post can't take them (`posts/uploads.py`)
+- [x] The form, with a preview, and a list of the company's ads with edit, pause and delete
+- [x] Approve and reject in `/admin/`. A changed ad is reviewed again, and an admin can't approve a version they haven't seen
+- [ ] Apply the migration to the shared database
 
 ### Stage 3: ads in the feed
 

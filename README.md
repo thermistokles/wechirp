@@ -52,20 +52,21 @@ wechirp/
 - Comment on posts
 - "Who to follow" recommendations, with the reason for each
 - Profile pages with follower, following and post counts, and lists of the followers and followed users
-- Company accounts for advertisers, with their own part of the app at `/business` (ads can't be created yet)
+- Company accounts for advertisers, with their own part of the app at `/business`, where they create ads (these aren't in the feeds yet)
 - Settings: profile picture, email, bio, password, and light/dark theme
 
 ### Data model
 
 - **User**: a custom user model (`AbstractUser`) with `account_type` (`user` or `advertiser`), `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`; each link is a `Follow`, with the time it was made)
 - **Company**: name and type (what it's about) of an advertiser; belongs to one user with `account_type` `advertiser`
+- **Ad**: company, text (plain), link, status, the reason if it was rejected, soft-delete flag; `AdMedia` links it to its photos or video
 - **Post**: author, content, `likes` (many-to-many link to User; each is a `Like`, with the time it was made), timestamps, soft-delete flag
 - **Comment**: post, author, content, timestamps
 - **Media**: a photo or video: owner, post (empty until it's posted), status, file, size, position; for videos also a preview picture and the duration
 
 Photos and videos are stored in `backend/media/` (or `MEDIA_ROOT`), and the database holds their paths. Photos are converted to WebP at once. Videos are converted to MP4 (H.264, 720p) by the Celery worker, and can be posted when that's done. Both remove metadata such as the location. Anyone with a file's address can open it, without logging in. Django serves them only with `DJANGO_DEBUG=True`; in production the web server has to serve `/media/`.
 
-The worker deletes uploads that weren't posted within 24 hours. To do it by hand:
+The worker deletes uploads that weren't used in a post or ad within 24 hours. To do it by hand:
 
 ```bash
 docker compose exec backend python manage.py delete_unused_media
@@ -73,13 +74,16 @@ docker compose exec backend python manage.py delete_unused_media
 
 ## API
 
-Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration, getting a token and password reset. They are for normal accounts: advertisers get a 403, except on their company, `/api/user/me/`, their profile picture and changing their password.
+Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration, getting a token and password reset. They are for normal accounts: advertisers get a 403, except on their company, `/api/user/me/`, their uploads, their profile picture and changing their password.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/register/` | Create an account |
 | POST | `/api/company/register/` | Create an advertiser account; body: `{ "username", "email", "password", "company_name", "company_type" }` |
 | GET / PATCH | `/api/company/` | Advertisers only: your company / change its `name` and `company_type` |
+| GET / POST | `/api/company/promotions` | Advertisers only: your ads / a new ad; body: `{ "text", "link", "media": [{ "id" }] }`, with uploads from `/api/media`. It's shown after an admin approves it |
+| GET / PATCH / DELETE | `/api/company/promotions/<id>` | Advertisers only: one of your ads / change it (it's reviewed again) / delete it |
+| PATCH | `/api/company/promotions/<id>?action=pause` / `resume` | Advertisers only: stop or continue showing an ad |
 | POST | `/api/token/` | Log in and get access and refresh tokens |
 | POST | `/api/token/refresh/` | Refresh the access token |
 | POST | `/api/password-reset/` | Email a password reset link; body: `{ "email": ... }`. Same answer whether or not the account exists; limited to 5 requests an hour |
@@ -99,7 +103,7 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | PATCH | `/api/post?action=like` / `unlike` | Like or unlike; body: `{ "post_id": <id> }` (always for the logged-in user) |
 | GET / POST | `/api/comment` | List comments (filter with `?post_id=<id>`) / add a comment; body includes `post_id` |
 
-The Django admin is at `/admin/`.
+The Django admin is at `/admin/`. Admins review ads there: open an ad under Ads, and set its status to Running or Rejected (with a reason).
 
 ## Getting started
 

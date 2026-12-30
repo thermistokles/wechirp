@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { makePost, postPage, users } from '../../test/data';
@@ -13,7 +13,10 @@ const lens = {
 };
 const company = { id: 1, name: 'Fieldlens', company_type: 'science' };
 
-const mockCompany = () => mockApi('GET', '/company/', () => [200, company]);
+const mockCompany = () => {
+  mockApi('GET', '/company/', () => [200, company]);
+  mockApi('GET', '/company/promotions', () => [200, []]);
+};
 
 async function chooseType(user, label) {
   await user.click(screen.getByRole('combobox', { name: /What is your company about/ }));
@@ -69,7 +72,7 @@ describe('who can open what', () => {
 
     expect(await screen.findByText('No ads yet')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/business');
-    await waitFor(() => expect(requests.map((r) => r.path)).toEqual(['/company/']));
+    expect(requests.every((r) => r.path.startsWith('/company/'))).toBe(true);
   });
 
   // alice's stored session has no account type, like those from before there were types

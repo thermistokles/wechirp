@@ -1,11 +1,13 @@
 from django.shortcuts import get_object_or_404
-from rest_framework import generics
+from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
 
 from users.permissions import IsAdvertiser
 
-from .models import Company
-from .serializers import CompanyRegisterSerializer, CompanySerializer
+from .models import Ad, Company
+from .serializers import AdSerializer, CompanyRegisterSerializer, CompanySerializer
 
 
 class CompanyRegisterView(generics.CreateAPIView):
@@ -26,3 +28,56 @@ class CompanyView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return get_object_or_404(Company, user=self.request.user)
+
+
+class OwnAdsMixin:
+    serializer_class = AdSerializer
+    permission_classes = [IsAdvertiser]
+
+    def get_queryset(self):
+        return Ad.objects.filter(
+            company__user=self.request.user, deleted=False
+        ).prefetch_related("ad_media__media")
+
+
+class AdListView(OwnAdsMixin, generics.ListCreateAPIView):
+    """GET/POST /api/company/promotions: the advertiser's own ads, newest first / a new one."""
+
+    def perform_create(self, serializer):
+        serializer.save(company=get_object_or_404(Company, user=self.request.user))
+
+
+class AdDetailView(OwnAdsMixin, generics.RetrieveUpdateDestroyAPIView):
+    """GET/PATCH/DELETE /api/company/promotions/<pk>: one of the advertiser's own ads.
+
+    PATCH changes it, or with ?action=pause or ?action=resume stops or continues showing it.
+    """
+
+    http_method_names = ["get", "patch", "delete", "head", "options"]
+    # action: (the status it needs, the new status). Never from "in review" or "rejected" to
+    # "running": only an admin can do that.
+    ACTIONS = {
+        "pause": (Ad.Status.RUNNING, Ad.Status.PAUSED),
+        "resume": (Ad.Status.PAUSED, Ad.Status.RUNNING),
+    }
+
+    def patch(self, request, *args, **kwargs):
+        action = request.query_params.get("action")
+        if action is None:
+            return super().patch(request, *args, **kwargs)
+        if action not in self.ACTIONS:
+            raise ValidationError({"action": ["Must be 'pause' or 'resume'."]})
+
+        ad = self.get_object()
+        before, after = self.ACTIONS[action]
+        # In one query, in case it was changed or reviewed just now
+        if not Ad.objects.filter(pk=ad.pk, status=before).update(status=after):
+            return Response(
+                {"error": f"Only an ad that is {before.label.lower()} can do that."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(self.get_serializer(self.get_object()).data)
+
+    def perform_destroy(self, ad):
+        ad.deleted = True
+        ad.save(update_fields=["deleted", "updated_at"])
