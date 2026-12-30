@@ -122,6 +122,12 @@ export default function RegisterPage() {
             Sign in
           </Link>
         </Typography>
+        <Typography variant="body2" sx={{ textAlign: 'center', mt: 1 }}>
+          Want to advertise?{' '}
+          <Link component={RouterLink} to="/business/register">
+            Create a company account
+          </Link>
+        </Typography>
       </Box>
     </>
   );

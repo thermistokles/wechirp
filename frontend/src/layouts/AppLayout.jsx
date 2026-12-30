@@ -1,73 +1,62 @@
-import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
-import Drawer from '@mui/material/Drawer';
-import IconButton from '@mui/material/IconButton';
 import Toolbar from '@mui/material/Toolbar';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import MenuIcon from '@mui/icons-material/Menu';
+import HomeIcon from '@mui/icons-material/Home';
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import PeopleIcon from '@mui/icons-material/People';
+import PeopleOutlinedIcon from '@mui/icons-material/PeopleOutlined';
+import PersonIcon from '@mui/icons-material/Person';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
+import SettingsIcon from '@mui/icons-material/Settings';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 
+import AppFrame from './AppFrame';
+import { useAuth } from '../auth/useAuth';
 import Logo from '../components/Logo';
 import SideNav from '../components/SideNav';
-import SkipLink, { MAIN_CONTENT_ID } from '../components/SkipLink';
+import { MAIN_CONTENT_ID } from '../components/SkipLink';
 import WhoToFollow from '../components/WhoToFollow';
-import { useRouteFocus } from '../hooks/useRouteFocus';
+import { profilePath } from '../utils/paths';
 
 const FEED_WIDTH = 600;
 const ASIDE_WIDTH = 350;
-const NAV_WIDTH = { sm: 88, md: 260 };
 
-// Frame for logged-in pages, in three columns:
-//   phone:        top bar with a slide-in menu, then the content
-//   tablet:       menu (icons only below md) | content
-//   desktop (lg): menu | content (600px) | "Who to follow"
+// Filled icon for the current page, outlined for the others
+const navItems = (userId) => [
+  { label: 'Home', path: '/dashboard', icon: <HomeOutlinedIcon />, activeIcon: <HomeIcon /> },
+  { label: 'People', path: '/people', icon: <PeopleOutlinedIcon />, activeIcon: <PeopleIcon /> },
+  {
+    label: 'Profile',
+    path: profilePath(userId),
+    icon: <PersonOutlineIcon />,
+    activeIcon: <PersonIcon />,
+  },
+  {
+    label: 'Settings',
+    path: '/settings',
+    icon: <SettingsOutlinedIcon />,
+    activeIcon: <SettingsIcon />,
+  },
+];
+
+// Frame for members' pages: the menu (see AppFrame), the content (600px), and on desktop (lg)
+// "Who to follow"
 export default function AppLayout() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const compactNav = useMediaQuery((theme) => theme.breakpoints.only('sm'));
-  useRouteFocus();
+  const { user } = useAuth();
 
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: '100vh' }}>
-      <SkipLink />
-      {/* Phone: top bar and slide-in menu */}
-      <AppBar position="fixed" sx={{ display: { sm: 'none' } }}>
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            edge="start"
-            aria-label="Open menu"
-            onClick={() => setMobileOpen(true)}
-            sx={{ mr: 1 }}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Logo to="/dashboard" />
-        </Toolbar>
-      </AppBar>
-      <Drawer
-        variant="temporary"
-        open={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-        // Closing gives focus back to the menu button; after choosing a link,
-        // useRouteFocus then moves it on to the new page's heading
-        ModalProps={{ keepMounted: true }}
-        slotProps={{ paper: { 'aria-label': 'Menu' } }}
-        sx={{ display: { sm: 'none' }, '& .MuiDrawer-paper': { width: 280 } }}
-      >
-        <SideNav onNavigate={() => setMobileOpen(false)} />
-      </Drawer>
-
-      {/* Tablet and up: menu column that stays in place while the content scrolls */}
-      <Box
-        component="header"
-        sx={{ display: { xs: 'none', sm: 'block' }, width: NAV_WIDTH, flexShrink: 0 }}
-      >
-        <Box sx={{ position: 'sticky', top: 0, height: '100vh' }}>
-          <SideNav compact={compactNav} />
-        </Box>
-      </Box>
-
+    <AppFrame
+      logo={<Logo to="/dashboard" />}
+      renderNav={(props) => (
+        <SideNav
+          logo={<Logo to="/dashboard" compact={props.compact} />}
+          items={navItems(user.id)}
+          name={user.username}
+          avatar={user.avatar}
+          {...props}
+        />
+      )}
+    >
       <Box
         component="main"
         id={MAIN_CONTENT_ID}
@@ -100,6 +89,6 @@ export default function AppLayout() {
           <WhoToFollow />
         </Box>
       </Box>
-    </Box>
+    </AppFrame>
   );
 }

@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'users.apps.UsersConfig',
     'posts.apps.PostsConfig',
     'recommendations.apps.RecommendationsConfig',
+    'ads.apps.AdsConfig',
     'rest_framework',
     'corsheaders'
 ]
@@ -107,8 +108,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    # Logged in, and not an advertiser. Routes for advertisers have to say so themselves.
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.IsAuthenticated',
+        'users.permissions.IsMember',
     ),
     # Rate limits for views that set a throttle_scope (per client IP)
     'DEFAULT_THROTTLE_RATES': {

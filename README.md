@@ -21,7 +21,8 @@ wechirp/
 │   ├── backend/        # Project settings and root URLs
 │   ├── users/          # App: custom User model, auth, follow/unfollow
 │   ├── posts/          # App: posts, comments, likes
-│   └── recommendations/  # App: who to follow, the "For you" feed
+│   ├── recommendations/  # App: who to follow, the "For you" feed
+│   └── ads/            # App: companies that advertise
 └── frontend/           # React + Vite single-page app
     └── src/
         ├── main.jsx        # Providers: theme, TanStack Query, auth
@@ -51,11 +52,13 @@ wechirp/
 - Comment on posts
 - "Who to follow" recommendations, with the reason for each
 - Profile pages with follower, following and post counts, and lists of the followers and followed users
+- Company accounts for advertisers, with their own part of the app at `/business` (ads can't be created yet)
 - Settings: profile picture, email, bio, password, and light/dark theme
 
 ### Data model
 
-- **User**: a custom user model (`AbstractUser`) with `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`; each link is a `Follow`, with the time it was made)
+- **User**: a custom user model (`AbstractUser`) with `account_type` (`user` or `advertiser`), `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`; each link is a `Follow`, with the time it was made)
+- **Company**: name and type (what it's about) of an advertiser; belongs to one user with `account_type` `advertiser`
 - **Post**: author, content, `likes` (many-to-many link to User; each is a `Like`, with the time it was made), timestamps, soft-delete flag
 - **Comment**: post, author, content, timestamps
 - **Media**: a photo or video: owner, post (empty until it's posted), status, file, size, position; for videos also a preview picture and the duration
@@ -70,11 +73,13 @@ docker compose exec backend python manage.py delete_unused_media
 
 ## API
 
-Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration, getting a token and password reset.
+Every route is under `/api/`. All routes need a `Authorization: Bearer <access_token>` header except registration, getting a token and password reset. They are for normal accounts: advertisers get a 403, except on their company, `/api/user/me/`, their profile picture and changing their password.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | POST | `/api/register/` | Create an account |
+| POST | `/api/company/register/` | Create an advertiser account; body: `{ "username", "email", "password", "company_name", "company_type" }` |
+| GET / PATCH | `/api/company/` | Advertisers only: your company / change its `name` and `company_type` |
 | POST | `/api/token/` | Log in and get access and refresh tokens |
 | POST | `/api/token/refresh/` | Refresh the access token |
 | POST | `/api/password-reset/` | Email a password reset link; body: `{ "email": ... }`. Same answer whether or not the account exists; limited to 5 requests an hour |
@@ -218,6 +223,7 @@ docker compose exec backend python manage.py evaluate_recommendations --split ti
 ## Roadmap
 
 - Better recommendations: see [the plan](TODOs/recommendation-system.md)
+- Advertiser portal: see [the plan](TODOs/advertiser-portal.md)
 - Search for posts and users
 
 ## License

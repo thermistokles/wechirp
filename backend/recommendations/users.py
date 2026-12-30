@@ -108,11 +108,13 @@ def get_interactions(user):
 
 
 def with_activity(users):
-    """Without deleted and deactivated accounts, and with `is_active_author` (posted recently)."""
+    """Without advertisers, deleted and deactivated accounts, and with `is_active_author` (posted recently)."""
     recent_posts = Post.objects.filter(
         user=OuterRef("pk"), deleted=False, created_at__gte=timezone.now() - ACTIVE_PERIOD
     )
-    return users.filter(deleted=False, is_active=True).annotate(
+    return users.filter(
+        deleted=False, is_active=True, account_type=User.AccountType.USER
+    ).annotate(
         is_active_author=Exists(recent_posts)
     )
 

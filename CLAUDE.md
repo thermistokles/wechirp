@@ -13,10 +13,11 @@ wechirp is a Twitter-style social media app. Users register, log in (JWT), write
   - `backend/backend/celery.py`: background jobs (Celery, with Redis as the queue); the jobs are in each app's `tasks.py`
   - `backend/posts/`: `Post`, `Comment`, `Media` (photos and videos) and likes; points at the user model through `settings.AUTH_USER_MODEL`
   - `backend/recommendations/`: who to follow (`users.py`) and the "For you" feed (`posts.py`), each with its scoring and weights; no models of its own. `feed.py` saves each user's ranked post ids in Redis (the `feeds` cache), so pages don't change while scrolling. `similar_posts.py` is the collaborative filtering ("people who liked this also liked"): an hourly job (`tasks.py`, or `manage.py update_similar_posts`) saves its result in the same cache; without it the feed works, but less well. `evaluation.py` measures it against baselines (`manage.py evaluate_recommendations`, read-only): run it before and after changing the scoring. The plan for the next stages is in [TODOs/recommendation-system.md](TODOs/recommendation-system.md)
+  - `backend/ads/`: the advertiser portal; for now only `Company` and its registration. The plan is in [TODOs/advertiser-portal.md](TODOs/advertiser-portal.md)
 - **frontend/**: React 19 + Vite + React Router + MUI + TanStack Query + Tiptap editor + Axios; tests with Vitest + React Testing Library
   - `src/routes/routes.jsx`: the route list. Pages (except Landing) and `AppLayout` load with the router's `lazy`, and route `loader`s prefetch each page's queries so data and code download in parallel. Use these rather than `React.lazy` for pages: `React.lazy` loads nested levels one after another
-  - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout`
-  - `src/pages/`: Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, People, Profile, Settings
+  - `src/layouts/`: `RootLayout` (progress bar while a page loads), `PublicLayout`, `AuthLayout`, `AppLayout` (members) and `BusinessLayout` (advertisers), which share `AppFrame` (the menu)
+  - `src/pages/`: Landing, Login, Register, ForgotPassword, ResetPassword, Dashboard, People, Profile, Settings; `business/` has the advertiser portal
   - `src/components/`: Post (memoized), PostList (infinite scroll), PostMedia (photos and video) and PhotoViewer, Composer, RichTextEditor (loads Editor, Tiptap, on demand), Comments, SideNav, ...
   - `src/auth/`: `AuthProvider` / `useAuth` (current user, login, logout); `tokenStorage.js` is the only code that touches the stored session
   - `src/api/`: request functions per backend area; `src/queries/`: TanStack Query hooks that use them
@@ -50,8 +51,10 @@ npm run analyze                   # build + dist/stats.html (bundle contents)
 ## Conventions
 
 - Custom user model: `AUTH_USER_MODEL = "users.User"`. Always use `users.models.User`, `get_user_model()` or (in model fields) `settings.AUTH_USER_MODEL`, never `django.contrib.auth.models.User`.
-- App boundaries: user and follow logic goes in `users`, post, comment and like logic in `posts`. `posts` may import from `users`, never the other way round. Recommendations go in `recommendations`, which may import from both; neither imports from it.
-- Every API route needs authentication by default (`IsAuthenticated`). Open routes such as register and token have to opt out explicitly.
+- App boundaries: user and follow logic goes in `users`, post, comment and like logic in `posts`. `posts` may import from `users`, never the other way round. Recommendations go in `recommendations`, which may import from both; neither imports from it. Advertising goes in `ads`, which may import from the others; none imports from it.
+- Account types: `User.account_type` is `user` (a member) or `advertiser`; admins are `is_staff`. In the frontend, `ProtectedRoute` takes the `accountType` that may open its pages. Lists of users must leave out advertisers.
+- Addresses (API and pages) must not contain "ads" or "advertiser": ad blockers would block them. Use `/api/company/` and `/business`.
+- Every API route is only for logged-in members by default (`IsMember` in `users/permissions.py`). Open routes such as register and token have to opt out explicitly, and so do routes for advertisers (`IsAdvertiser`) or for both (`IsAuthenticated`).
 - Views are DRF generic views. Actions like follow and like are `PATCH` requests with an `?action=` query parameter (`follow`/`unfollow`, `like`/`unlike`).
 - Posts and users have a `deleted` soft-delete flag. Prefer setting it over hard deletes.
 - CORS only allows `http://localhost:5173`. If the frontend port changes, update `CORS_ALLOWED_ORIGINS`.
