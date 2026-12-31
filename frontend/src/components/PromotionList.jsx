@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 
 import { useDeletePromotion, useSetPromotionRunning } from '../queries/promotions';
 import { formatDateTime, formatTimeAgo } from '../utils/formatDate';
+import { formatNumber, formatRate } from '../utils/results';
 import { getDomain } from '../utils/webUrl';
 
 const STATUSES = {
@@ -21,8 +22,14 @@ const STATUSES = {
   rejected: { label: 'Rejected', color: 'error' },
 };
 
-// The advertiser's ads, with buttons to change, pause and delete them
-export default function PromotionList({ promotions }) {
+const plural = (number, noun) => `${formatNumber(number)} ${noun}${number === 1 ? '' : 's'}`;
+
+const NO_RESULTS = { views: 0, clicks: 0, likes: 0 };
+
+// The advertiser's ads, with buttons to change, pause and delete them.
+// results: the totals of each ad that has any, [{ id, views, clicks, likes }]; undefined until
+// they're loaded. days: their period.
+export default function PromotionList({ promotions, results, days }) {
   const [deleting, setDeleting] = useState(null);
 
   return (
@@ -32,6 +39,8 @@ export default function PromotionList({ promotions }) {
           <PromotionItem
             key={promotion.id}
             promotion={promotion}
+            results={results && (results.find(({ id }) => id === promotion.id) ?? NO_RESULTS)}
+            days={days}
             onDelete={() => setDeleting(promotion)}
           />
         ))}
@@ -41,7 +50,7 @@ export default function PromotionList({ promotions }) {
   );
 }
 
-function PromotionItem({ promotion, onDelete }) {
+function PromotionItem({ promotion, results, days, onDelete }) {
   const setRunning = useSetPromotionRunning();
   const { id, text, link, media, status, review_note: reviewNote, created_at: date } = promotion;
   const picture = media[0]?.poster ?? media[0]?.url;
@@ -98,6 +107,13 @@ function PromotionItem({ promotion, onDelete }) {
             </time>
           </Typography>
         </Box>
+        {results && (
+          <Typography variant="body2" sx={{ mt: 1 }}>
+            {plural(results.views, 'view')} · {plural(results.clicks, 'click')} (
+            {formatRate(results.clicks, results.views)}) · {plural(results.likes, 'like')} in {days}{' '}
+            days
+          </Typography>
+        )}
         {status === 'rejected' && (
           <Typography variant="body2" sx={{ mt: 1 }}>
             {reviewNote} Change the ad to send it in again.

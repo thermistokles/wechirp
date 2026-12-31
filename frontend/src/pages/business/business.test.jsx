@@ -16,6 +16,7 @@ const company = { id: 1, name: 'Fieldlens', company_type: 'science' };
 const mockCompany = () => {
   mockApi('GET', '/company/', () => [200, company]);
   mockApi('GET', '/company/promotions', () => [200, []]);
+  mockApi('GET', '/company/results', () => [200, { days: [], promotions: [] }]);
 };
 
 async function chooseType(user, label) {

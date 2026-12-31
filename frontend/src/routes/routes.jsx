@@ -13,6 +13,7 @@ import { feedQueries, userPostsQuery } from '../queries/posts';
 import { promotionsQuery } from '../queries/promotions';
 import { queryClient } from '../queries/queryClient';
 import { recommendedUsersQuery } from '../queries/recommendations';
+import { resultsQuery } from '../queries/results';
 import { userQuery, usersQuery } from '../queries/users';
 import { ADVERTISER, getAccountType, MEMBER } from '../utils/accountTypes';
 import { getFeedName } from '../utils/feeds';
@@ -123,7 +124,7 @@ export const routes = [
               {
                 index: true,
                 lazy: page(() => import('../pages/business/Overview')),
-                loader: prefetch(() => [promotionsQuery], ADVERTISER),
+                loader: prefetch(() => [promotionsQuery, resultsQuery()], ADVERTISER),
               },
               { path: 'new', lazy: page(() => import('../pages/business/CreatePromotion')) },
               {

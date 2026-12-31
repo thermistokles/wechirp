@@ -10,7 +10,7 @@ A small Twitter-style social app. Users can sign up, write short posts ("chirps"
 |----------|------|
 | Backend  | Django 4.2, Django REST Framework, SimpleJWT (JWT auth), django-cors-headers, Celery + Redis (background jobs), ffmpeg |
 | Database | PostgreSQL (`psycopg2-binary`) |
-| Frontend | React 19, Vite, React Router, MUI (Material UI), TanStack Query, Tiptap rich-text editor, Axios, DOMPurify |
+| Frontend | React 19, Vite, React Router, MUI (Material UI) and MUI X Charts, TanStack Query, Tiptap rich-text editor, Axios, DOMPurify |
 | Tests    | Django's test runner (backend); Vitest and React Testing Library (frontend) |
 
 ## Project structure
@@ -52,7 +52,7 @@ wechirp/
 - Comment on posts
 - "Who to follow" recommendations, with the reason for each
 - Profile pages with follower, following and post counts, and lists of the followers and followed users
-- Company accounts for advertisers, with their own part of the app at `/business`, where they create ads. After an admin approves an ad, it's shown between the posts in both feeds
+- Company accounts for advertisers, with their own part of the app at `/business`, where they create ads. After an admin approves an ad, it's shown between the posts in both feeds, and they can follow its views, link clicks and likes in graphs
 - Settings: profile picture, email, bio, password, and light/dark theme
 
 ### Data model
@@ -84,6 +84,7 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | GET / POST | `/api/company/promotions` | Advertisers only: your ads / a new ad; body: `{ "text", "link", "media": [{ "id" }] }`, with uploads from `/api/media`. It's shown after an admin approves it |
 | GET / PATCH / DELETE | `/api/company/promotions/<id>` | Advertisers only: one of your ads / change it (it's reviewed again) / delete it |
 | PATCH | `/api/company/promotions/<id>?action=pause` / `resume` | Advertisers only: stop or continue showing an ad |
+| GET | `/api/company/results` | Advertisers only: views, clicks and likes of your ads per day, and the totals of each ad. `?days=7` or `30` (default); `?promotion=<id>` for the days of one ad |
 | GET | `/api/promotions` | The ads to show between the posts, at most 20. Each has a `token` that proves you got it, valid for a day |
 | PATCH | `/api/promotions/<id>?action=like` / `unlike` | Like an ad, or take it back |
 | PATCH | `/api/promotions/<id>?action=seen` / `opened` | Count that you saw an ad or opened its link; body: `{ "token" }` |

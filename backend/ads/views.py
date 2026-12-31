@@ -9,6 +9,7 @@ from users.permissions import IsAdvertiser
 
 from .feed import count_view, get_ads, is_valid_token, running_ads
 from .models import Ad, Company
+from .results import get_results
 from .serializers import (
     AdSerializer,
     CompanyRegisterSerializer,
@@ -88,6 +89,29 @@ class AdDetailView(OwnAdsMixin, generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, ad):
         ad.deleted = True
         ad.save(update_fields=["deleted", "updated_at"])
+
+
+class ResultsView(APIView):
+    """GET /api/company/results?days=7&promotion=<pk>: how the advertiser's own ads do.
+
+    days: 7 or 30 (default). promotion: only one ad per day; leave it out for all together.
+    """
+
+    permission_classes = [IsAdvertiser]
+    PERIODS = {"7": 7, "30": 30}
+
+    def get(self, request):
+        days = self.PERIODS.get(request.query_params.get("days", "30"))
+        if days is None:
+            raise ValidationError({"days": ["Must be 7 or 30."]})
+        company = get_object_or_404(Company, user=request.user)
+        ad = None
+        if "promotion" in request.query_params:
+            pk = request.query_params["promotion"]
+            if not pk.isdecimal():
+                raise ValidationError({"promotion": ["Must be the id of an ad."]})
+            ad = get_object_or_404(company.ads.filter(deleted=False), pk=pk)
+        return Response(get_results(company, days, ad))
 
 
 class FeedAdListView(generics.ListAPIView):

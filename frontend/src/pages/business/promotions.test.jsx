@@ -33,6 +33,7 @@ beforeEach(() => {
   logIn(lens);
   mockApi('GET', '/company/', () => [200, { id: 1, name: 'Fieldlens', company_type: 'science' }]);
   mockApi('GET', '/company/promotions', () => [200, ads]);
+  mockApi('GET', '/company/results', () => [200, { days: [], promotions: [] }]);
 });
 
 const sent = (method, path) => requests.filter((r) => r.method === method && r.path === path);

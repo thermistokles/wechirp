@@ -54,12 +54,12 @@ A page in the portal with a form for:
 
 Graphs over time where possible, for all of an advertiser's ads together and for each ad:
 
-- [ ] Times shown (impressions)
-- [ ] Likes
-- [ ] Link clicks
-- [ ] Derived from these: click rate and like rate
+- [x] Times shown (impressions)
+- [x] Likes
+- [x] Link clicks
+- [x] Derived from these: click rate and like rate
 - [ ] Money spent, once pricing exists
-- [ ] A choice of period, such as the last 7 or 30 days
+- [x] A choice of period, such as the last 7 or 30 days
 
 ### Dynamic pricing
 
@@ -78,7 +78,7 @@ Example: if users post mostly about tech, a tech company pays less. A flower com
 - **Photos and videos**: uploading, checking and converting already work for posts (4 photos or 1 video), and could be reused for ads.
 - **Impressions and clicks**: recorded for ads since stage 3 (`AdView`), but not for posts.
 - **Topics**: posts have no topics. See [the first count](#topics-on-2026-12-29). Text similarity, still to do in the recommendation plan, could help.
-- **Graphs**: the frontend has no chart library.
+- **Graphs**: MUI X Charts, since stage 4.
 
 ## Topics on 2026-12-29
 
@@ -100,7 +100,7 @@ The planned formula: `$5 × √(average share ÷ the topic's share)`, between $2
 
 ## Stages
 
-Each stage has its own branch and pull request.
+All stages are on the `feature/advertiser-accounts` branch.
 
 ### Stage 1: accounts
 
@@ -124,12 +124,12 @@ Each stage has its own branch and pull request.
 - [x] An endpoint with the ads to show, and one after every 8 posts in For you and Following. Each ad once per feed, those not seen today first, otherwise in random order
 - [x] An "Ad" label, likes, and the link
 - [x] Record views and clicks, each once per person per day. The app sends them, so the server only accepts them for ads it gave to that user
-- [ ] Apply the migration to the shared database
+- [x] Apply the migration to the shared database
 
 ### Stage 4: dashboard
 
-- [ ] Views, clicks, likes and money spent per day, for all ads or one, over 7 or 30 days
-- [ ] Graphs with MUI X Charts (free, and works with our MUI version), loaded only in the portal
+- [x] Views, clicks and likes per day, for all ads or one, over 7 or 30 days. All ads together include deleted ones. Money spent comes with pricing
+- [x] Graphs with MUI X Charts (free, and works with our MUI version), loaded only in the portal. The same numbers are also in a table
 
 ### Stage 5: pricing
 
