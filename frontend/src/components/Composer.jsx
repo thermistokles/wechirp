@@ -1,19 +1,23 @@
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import IconButton from '@mui/material/IconButton';
+import AddPhotoAlternateOutlined from '@mui/icons-material/AddPhotoAlternateOutlined';
 
 import CharacterCounter from './CharacterCounter';
-import { EditorFrame } from './EditorFrame';
+import FileButton from './FileButton';
+import MediaPreviews from './MediaPreviews';
+import RichTextEditor from './RichTextEditor';
 import UserAvatar from './UserAvatar';
 import { useAuth } from '../auth/useAuth';
-
-// Tiptap is the largest library in the app, so it's downloaded the first time a
-// composer is shown (the feed, or a post's replies), not with the rest of the page
-const Editor = lazy(() => import('./Editor'));
+import { useMediaUploads } from '../hooks/useMediaUploads';
+import { PHOTO_TYPES, VIDEO_TYPES } from '../utils/media';
 
 // The current user's avatar, an editor, a character counter and a submit button,
 // for new posts and comments. onSubmit(content) returns a promise; the editor is
 // cleared when it resolves. The limit counts the visible text, not the HTML.
+// allowMedia: photos or a video can be added with a button, by pasting or by dropping them, and
+// onSubmit gets them as a second argument: [{ id }].
 export default function Composer({
   placeholder,
   submitLabel,
@@ -22,11 +26,19 @@ export default function Composer({
   isSubmitting = false,
   maxLength = 280,
   avatarSize = 40,
+  allowMedia = false,
 }) {
   const { user } = useAuth();
   const [content, setContent] = useState('');
   const [length, setLength] = useState(0);
-  const tooLong = length > maxLength;
+  const [isDragging, setIsDragging] = useState(false);
+  const { items, isFull, addFiles, retry, remove, clear } = useMediaUploads();
+
+  const canSubmit =
+    (content || items.length > 0) &&
+    length <= maxLength &&
+    items.every((item) => item.status === 'done') &&
+    !isSubmitting;
 
   const handleChange = (html, text) => {
     setContent(html);
@@ -35,9 +47,17 @@ export default function Composer({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!content || tooLong) return;
+    if (!canSubmit) return;
     try {
-      await onSubmit(content);
+      if (allowMedia) {
+        await onSubmit(
+          content,
+          items.map(({ id }) => ({ id })),
+        );
+        clear();
+      } else {
+        await onSubmit(content);
+      }
       setContent('');
       setLength(0);
     } catch {
@@ -45,13 +65,52 @@ export default function Composer({
     }
   };
 
+  // These run before the editor's own handlers, which skip events that are already handled
+  const mediaHandlers = allowMedia && {
+    onPasteCapture: (event) => {
+      const { files } = event.clipboardData;
+      // Text copied from e.g. a word processor comes with a picture of it: paste the text
+      if (!files.length || event.clipboardData.getData('text/plain')) return;
+      event.preventDefault();
+      if (!isSubmitting) addFiles([...files]);
+    },
+    onDragOver: (event) => {
+      if (!event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+      setIsDragging(true);
+    },
+    onDragLeave: (event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setIsDragging(false);
+    },
+    onDropCapture: (event) => {
+      setIsDragging(false);
+      const { files } = event.dataTransfer;
+      if (!files.length) return;
+      event.preventDefault();
+      if (!isSubmitting) addFiles([...files]);
+    },
+  };
+
   return (
-    <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', gap: 1.5 }}>
-      <UserAvatar username={user.username} size={avatarSize} />
+    <Box
+      component="form"
+      onSubmit={handleSubmit}
+      {...mediaHandlers}
+      sx={{
+        display: 'flex',
+        gap: 1.5,
+        borderRadius: 1,
+        outline: isDragging ? '2px dashed' : 'none',
+        outlineColor: 'primary.main',
+        outlineOffset: 4,
+      }}
+    >
+      <UserAvatar username={user.username} src={user.avatar} size={avatarSize} />
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Suspense fallback={<EditorPlaceholder placeholder={placeholder} />}>
-          <Editor value={content} onChange={handleChange} placeholder={placeholder} />
-        </Suspense>
+        <RichTextEditor value={content} onChange={handleChange} placeholder={placeholder} />
+        {items.length > 0 && (
+          <MediaPreviews items={items} onRemove={remove} onRetry={retry} disabled={isSubmitting} />
+        )}
         <Box
           sx={{
             display: 'flex',
@@ -61,26 +120,33 @@ export default function Composer({
             mt: 1,
           }}
         >
+          {allowMedia && (
+            <FileButton
+              component={IconButton}
+              types={[...PHOTO_TYPES, ...VIDEO_TYPES]}
+              multiple
+              onSelect={addFiles}
+              disabled={isFull || isSubmitting}
+              aria-label="Add photos or a video"
+              title="Add photos or a video"
+              color="primary"
+              size="small"
+              sx={{ mr: 'auto', ml: -0.5 }}
+            >
+              <AddPhotoAlternateOutlined />
+            </FileButton>
+          )}
           {length > 0 && <CharacterCounter length={length} maxLength={maxLength} />}
           <Button
             type="submit"
             variant="contained"
             size={avatarSize < 40 ? 'small' : 'medium'}
-            disabled={!content || tooLong || isSubmitting}
+            disabled={!canSubmit}
           >
             {isSubmitting ? pendingLabel : submitLabel}
           </Button>
         </Box>
       </Box>
     </Box>
-  );
-}
-
-// Looks like the empty editor while its code loads, so nothing moves when it appears
-function EditorPlaceholder({ placeholder }) {
-  return (
-    <EditorFrame aria-hidden>
-      <Box sx={{ minHeight: 28, color: 'text.disabled' }}>{placeholder}</Box>
-    </EditorFrame>
   );
 }

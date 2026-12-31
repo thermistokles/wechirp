@@ -1,9 +1,11 @@
 import logging
 
+from django.db import transaction
 from django.db.models import Count, Q
+from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import TokenObtainPairView
@@ -11,6 +13,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .emails import send_password_reset_email
 from .models import User
 from .serializers import (
+    AvatarSerializer,
     CurrentUserSerializer,
     PasswordChangeSerializer,
     MyTokenObtainPairSerializer,
@@ -25,7 +28,8 @@ logger = logging.getLogger(__name__)
 
 
 class UserView(generics.ListCreateAPIView):
-    queryset = User.objects.all()
+    # Advertisers aren't people to follow
+    queryset = User.objects.filter(account_type=User.AccountType.USER)
     serializer_class = UserSerializer
 
     def patch(self, request, *args, **kwargs):
@@ -41,7 +45,8 @@ class UserView(generics.ListCreateAPIView):
                     status=status.HTTP_400_BAD_REQUEST
                 )
 
-            user.following.add(followee_id)
+            followee = get_object_or_404(self.get_queryset(), id=followee_id)
+            user.following.add(followee)
             return Response(
                 {"message": "User followed"},
                 status=status.HTTP_200_OK
@@ -67,8 +72,10 @@ class UserDetailView(generics.RetrieveAPIView):
     serializer_class = UserProfileSerializer
 
     def get_queryset(self):
-        # Deleted and deactivated accounts get a 404
-        return User.objects.filter(deleted=False, is_active=True).annotate(
+        # Deleted and deactivated accounts get a 404, and so do advertisers
+        return User.objects.filter(
+            deleted=False, is_active=True, account_type=User.AccountType.USER
+        ).annotate(
             followers_count=Count('followers', distinct=True),
             following_count=Count('following', distinct=True),
             posts_count=Count('posts', filter=Q(posts__deleted=False), distinct=True),
@@ -79,16 +86,44 @@ class CurrentUserView(generics.RetrieveUpdateAPIView):
     """GET/PATCH /api/user/me/: the logged-in user's own email and bio."""
 
     serializer_class = CurrentUserSerializer
+    permission_classes = [IsAuthenticated]  # Advertisers too
     http_method_names = ["get", "patch", "head", "options"]
 
     def get_object(self):
         return self.request.user
 
 
+class AvatarView(generics.GenericAPIView):
+    """PUT/DELETE /api/user/me/avatar/: sets or removes the logged-in user's profile picture."""
+
+    serializer_class = AvatarSerializer
+    permission_classes = [IsAuthenticated]  # Advertisers too
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "media_upload"
+
+    def put(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return self.save_avatar(serializer.validated_data["file"])
+
+    def delete(self, request, *args, **kwargs):
+        return self.save_avatar("")
+
+    def save_avatar(self, file):
+        user = self.request.user
+        storage, old_name = user.avatar.storage, user.avatar.name
+        user.avatar = file
+        user.save(update_fields=["avatar", "updated_at"])
+        if old_name:
+            transaction.on_commit(lambda: storage.delete(old_name))
+        return Response(CurrentUserSerializer(user, context=self.get_serializer_context()).data)
+
+
 class PasswordChangeView(generics.GenericAPIView):
     """POST /api/password/change/: needs the current password. Other sessions stay logged in."""
 
     serializer_class = PasswordChangeSerializer
+    permission_classes = [IsAuthenticated]  # Advertisers too
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "password_change"
 

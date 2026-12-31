@@ -1,11 +1,14 @@
 import re
 
 from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core import mail
 from django.core.cache import cache
 from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
+
+from backend.testing import TemporaryMediaMixin, make_photo
 
 from .models import User
 
@@ -253,6 +256,27 @@ class CurrentUserTests(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("bio", response.data)
 
+    def test_bio_limit_counts_text_not_html(self):
+        # 160 characters: "&amp;" is one, and so is the line break
+        text = "x" * 157
+        bio = f'<p><strong>{text}</strong></p><p>&amp;<a href="https://example.com">y</a></p>'
+        response = self.client.patch(self.url, {"bio": bio}, format="json")
+
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.bio, bio)
+
+        too_long = bio.replace("y</a>", "yz</a>")
+        response = self.client.patch(self.url, {"bio": too_long}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_bio_with_too_much_markup(self):
+        bio = f'<p><a href="https://example.com/{"x" * 5000}">link</a></p>'
+        response = self.client.patch(self.url, {"bio": bio}, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("bio", response.data)
+
     def test_email_used_by_another_account(self):
         response = self.client.patch(self.url, {"email": "BOB@example.com"}, format="json")
 
@@ -314,3 +338,71 @@ class PasswordChangeTests(APITestCase):
         response = self.client.post(self.url, {}, format="json")
 
         self.assertEqual(response.status_code, 401)
+
+
+class AvatarTests(TemporaryMediaMixin, APITestCase):
+    url = "/api/user/me/avatar/"
+
+    def setUp(self):
+        super().setUp()
+        self.user = User.objects.create_user(username="alice", password="pass")
+        self.client.force_authenticate(self.user)
+
+    def put(self, photo=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.put(self.url, {"file": photo or make_photo()})
+
+    def test_set_avatar(self):
+        response = self.put(make_photo(size=(900, 600)))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertRegex(response.data["avatar"], r"^http://testserver/media/avatars/\w{32}\.webp$")
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.avatar.width, self.user.avatar.height), (400, 400))
+
+    def test_avatar_is_shown_everywhere(self):
+        avatar = self.put().data["avatar"]
+        self.client.post("/api/post", {"content": "<p>Hi</p>"}, format="json")
+
+        self.assertEqual(self.client.get("/api/users").data[0]["avatar"], avatar)
+        self.assertEqual(self.client.get(f"/api/user/{self.user.id}/").data["avatar"], avatar)
+        self.assertEqual(self.client.get("/api/user/me/").data["avatar"], avatar)
+        post = self.client.get("/api/post").data["results"][0]
+        self.assertEqual(post["user"]["avatar"], avatar)
+        login = self.client.post("/api/token/", {"username": "alice", "password": "pass"})
+        self.assertEqual(login.data["user"]["avatar"], avatar)
+
+    def test_new_avatar_replaces_the_old_file(self):
+        self.put()
+        self.user.refresh_from_db()
+        storage, old_name = self.user.avatar.storage, self.user.avatar.name
+
+        self.put()
+
+        self.user.refresh_from_db()
+        self.assertFalse(storage.exists(old_name))
+        self.assertTrue(storage.exists(self.user.avatar.name))
+
+    def test_remove_avatar(self):
+        self.put()
+        self.user.refresh_from_db()
+        storage, name = self.user.avatar.storage, self.user.avatar.name
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.delete(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["avatar"])
+        self.assertFalse(storage.exists(name))
+
+    def test_not_a_photo(self):
+        response = self.put(SimpleUploadedFile("photo.jpg", b"not a photo"))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("file", response.data)
+
+    def test_other_routes_do_not_change_it(self):
+        self.client.patch("/api/user/me/", {"avatar": make_photo()})
+
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.avatar)

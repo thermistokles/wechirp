@@ -14,9 +14,13 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path
+
+from .media import serve_media
 
 
 def main(request):
@@ -28,4 +32,9 @@ urlpatterns = [
     path('api/', main),
     path('api/', include('users.urls')),
     path('api/', include('posts.urls')),
+    path('api/', include('recommendations.urls')),
+    path('api/', include('ads.urls')),
 ]
+
+# Uploaded files, in development only: this adds nothing when DEBUG is off
+urlpatterns += static(settings.MEDIA_URL, view=serve_media, document_root=settings.MEDIA_ROOT)

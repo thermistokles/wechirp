@@ -1,17 +1,25 @@
+import { useState } from 'react';
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 
+import FollowListDialog from './FollowListDialog';
+import RichText from './RichText';
 import UserAvatar from './UserAvatar';
+import { bioToHtml } from '../utils/bio';
 import { formatMonthYear } from '../utils/formatDate';
 
 const AVATAR_SIZE = 88;
 
-// Top of a profile page: avatar, name, bio, join date and follow counts.
+// Top of a profile page: avatar, name, bio, join date and follow counts
+// (each opens the list of those users).
 // action: e.g. a FollowButton, shown at the top right.
 export default function ProfileHeader({ profile, action }) {
+  const [openList, setOpenList] = useState(null); // 'following', 'followers' or null
+
   return (
     <Box
       component="section"
@@ -21,7 +29,7 @@ export default function ProfileHeader({ profile, action }) {
       <Box
         sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}
       >
-        <UserAvatar username={profile.username} size={AVATAR_SIZE} />
+        <UserAvatar username={profile.username} src={profile.avatar} size={AVATAR_SIZE} />
         {action}
       </Box>
 
@@ -34,9 +42,7 @@ export default function ProfileHeader({ profile, action }) {
       </Typography>
 
       {profile.bio && (
-        <Typography sx={{ mt: 1, whiteSpace: 'pre-line', wordBreak: 'break-word' }}>
-          {profile.bio}
-        </Typography>
+        <RichText html={bioToHtml(profile.bio)} sx={{ mt: 1, typography: 'body1' }} />
       )}
 
       <Typography
@@ -49,24 +55,41 @@ export default function ProfileHeader({ profile, action }) {
       </Typography>
 
       <Stack direction="row" spacing={2.5} sx={{ mt: 1.5 }}>
-        <Count value={profile.following_count} label="Following" />
+        <Count
+          value={profile.following_count}
+          label="Following"
+          onClick={() => setOpenList('following')}
+        />
         <Count
           value={profile.followers_count}
           label={profile.followers_count === 1 ? 'Follower' : 'Followers'}
+          onClick={() => setOpenList('followers')}
         />
       </Stack>
+
+      {openList && (
+        <FollowListDialog userId={profile.id} type={openList} onClose={() => setOpenList(null)} />
+      )}
     </Box>
   );
 }
 
-function Count({ value, label }) {
+function Count({ value, label, onClick }) {
   return (
-    <Typography variant="body2" color="text.secondary">
+    <Link
+      component="button"
+      type="button"
+      variant="body2"
+      color="text.secondary"
+      underline="hover"
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
       <Box component="span" sx={{ fontWeight: 700, color: 'text.primary' }}>
         {value}
       </Box>{' '}
       {label}
-    </Typography>
+    </Link>
   );
 }
 

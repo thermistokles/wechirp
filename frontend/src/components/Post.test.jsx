@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PostList from './PostList';
 import { queryClient } from '../queries/queryClient';
-import { postKeys, usePosts } from '../queries/posts';
-import { makePost } from '../test/data';
+import { postKeys, useFeed } from '../queries/posts';
+import { makePost, users } from '../test/data';
 import { mockApi, neverResolves, requests } from '../test/fakeApi';
 import { alice, bob, logIn, renderWithProviders } from '../test/render';
 
@@ -21,12 +21,12 @@ vi.mock('./RichText', async (importOriginal) => {
 });
 
 function Feed() {
-  return <PostList query={usePosts()} emptyState={<p>Nothing here</p>} />;
+  return <PostList query={useFeed('following')} emptyState={<p>Nothing here</p>} />;
 }
 
 // Puts the posts in the feed cache, as a loaded first page, and renders the feed
 function renderFeed(posts) {
-  queryClient.setQueryData(postKeys.feed, {
+  queryClient.setQueryData(postKeys.following, {
     pages: [{ posts, nextCursor: null }],
     pageParams: [null],
   });
@@ -134,6 +134,33 @@ describe('Post', () => {
     expect(requests.some((r) => r.method === 'GET' && r.path === '/post')).toBe(false);
   });
 
+  it('shows who liked the post, without changing the like', async () => {
+    mockApi('GET', '/users', () => [
+      200,
+      [...users(), { id: 3, username: 'carol', following: [], created_at: '2026-01-03T00:00:00Z' }],
+    ]);
+    const { user } = renderFeed([makePost({ likes: [alice.id, bob.id] })]);
+
+    await user.click(screen.getByRole('button', { name: 'View likes' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Liked by' });
+    await within(dialog).findByText('bob');
+    const names = within(dialog).getAllByRole('link');
+    expect(names.map((link) => link.textContent)).toEqual(['alice', 'bob']);
+    // Only bob: alice can't follow herself
+    expect(within(dialog).getAllByRole('button', { name: 'Follow' })).toHaveLength(1);
+    expect(requests.some((r) => r.method === 'PATCH')).toBe(false);
+
+    await user.click(within(dialog).getByRole('link', { name: 'bob' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('has no list of likes when nobody liked the post', () => {
+    renderFeed([makePost()]);
+
+    expect(screen.queryByRole('button', { name: 'View likes' })).not.toBeInTheDocument();
+  });
+
   it('opens the replies and loads them for this post', async () => {
     const post = makePost({ comment_count: 1 });
     mockApi('GET', '/comment', () => [
@@ -179,10 +206,10 @@ describe('PostList', () => {
     const first = makePost({ content: '<p>first page</p>' });
     const second = makePost({ content: '<p>second page</p>' });
     mockApi('GET', '/post', (request) => {
-      expect(request.params).toEqual({ cursor: 'abc' });
+      expect(request.params).toEqual({ cursor: 'abc', feed: 'following' });
       return [200, { next: null, previous: null, results: [second] }];
     });
-    queryClient.setQueryData(postKeys.feed, {
+    queryClient.setQueryData(postKeys.following, {
       pages: [{ posts: [first], nextCursor: 'abc' }],
       pageParams: [null],
     });

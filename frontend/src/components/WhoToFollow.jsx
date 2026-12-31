@@ -7,15 +7,17 @@ import Typography from '@mui/material/Typography';
 
 import UserListItem from './UserListItem';
 import UserListItemSkeletons from './UserListItemSkeleton';
+import { useRecommendedUsers } from '../queries/recommendations';
 import { usePeople } from '../queries/users';
 
 const MAX_SUGGESTIONS = 3;
 
-// Right-hand panel: a few users the current user doesn't follow yet
+// Right-hand panel: the best recommendations of users to follow, with the reason for each
 export default function WhoToFollow() {
-  const peopleQuery = usePeople();
-  const { people, followingIds } = peopleQuery;
-  const suggestions = people.filter((user) => !followingIds.includes(user.id));
+  const query = useRecommendedUsers();
+  const { followingIds } = usePeople();
+  // Someone just followed disappears at once, before the new recommendations arrive
+  const suggestions = (query.data ?? []).filter((user) => !followingIds.includes(user.id));
 
   return (
     <Card component="section" aria-labelledby="who-to-follow-title" sx={{ p: 2 }}>
@@ -23,16 +25,16 @@ export default function WhoToFollow() {
         Who to follow
       </Typography>
 
-      {peopleQuery.isPending ? (
+      {query.isPending ? (
         <Box sx={{ mt: 2 }}>
           <UserListItemSkeletons count={MAX_SUGGESTIONS} spacing={2} />
         </Box>
-      ) : peopleQuery.isError ? (
+      ) : query.isError ? (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Couldn&apos;t load suggestions.{' '}
           <Link
             component="button"
-            onClick={() => peopleQuery.refetch()}
+            onClick={() => query.refetch()}
             sx={{ verticalAlign: 'baseline' }}
           >
             Try again
@@ -45,7 +47,7 @@ export default function WhoToFollow() {
       ) : (
         <Stack spacing={2} sx={{ mt: 2 }}>
           {suggestions.slice(0, MAX_SUGGESTIONS).map((user) => (
-            <UserListItem key={user.id} user={user} isFollowing={false} />
+            <UserListItem key={user.id} user={user} isFollowing={false} detail={user.reason} />
           ))}
         </Stack>
       )}

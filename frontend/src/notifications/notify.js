@@ -21,6 +21,12 @@ export function dismiss(id) {
   emit();
 }
 
+// Removes every message, e.g. between tests
+export function dismissAll() {
+  notifications = [];
+  emit();
+}
+
 const subscribe = (listener) => {
   listeners.add(listener);
   return () => listeners.delete(listener);

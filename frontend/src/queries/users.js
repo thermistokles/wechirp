@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getUser, getUsers, setFollow } from '../api/users';
 import { useAuth } from '../auth/useAuth';
+import { recommendationKeys } from './recommendations';
 
 // Invalidating `all` refreshes the list and every profile (follower counts)
 export const userKeys = {
@@ -33,6 +34,26 @@ export function usePeople() {
   const people = users.filter((user) => user.id !== currentUser.id);
 
   return { ...query, people, followingIds };
+}
+
+// The users that a user follows (type 'following'), or who follow them ('followers').
+// Worked out from the list of all users, so follows and unfollows show at once.
+export function useFollowList(userId, type) {
+  const query = useUsers();
+  const allUsers = query.data ?? [];
+
+  const followingIds = allUsers.find((user) => user.id === userId)?.following ?? [];
+  const users = allUsers.filter((user) =>
+    type === 'following' ? followingIds.includes(user.id) : user.following.includes(userId),
+  );
+
+  return { ...query, users };
+}
+
+// The users with these ids, e.g. those who liked a post
+export function useUsersByIds(ids) {
+  const query = useUsers();
+  return { ...query, users: (query.data ?? []).filter((user) => ids.includes(user.id)) };
 }
 
 // Shows a follow or unfollow in the cached data: the current user's follow list,
@@ -76,6 +97,10 @@ export function useToggleFollow(userId) {
       await queryClient.cancelQueries({ queryKey: userKeys.all });
       applyFollow(queryClient, target(follow));
       return { wasRefetching };
+    },
+    onSuccess: () => {
+      // Who you follow decides who is recommended
+      queryClient.invalidateQueries({ queryKey: recommendationKeys.users });
     },
     onError: (_error, follow) => applyFollow(queryClient, target(!follow)),
     onSettled: (_data, error, _follow, context) => {

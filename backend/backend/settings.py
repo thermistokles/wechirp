@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import mimetypes
 import os
 from datetime import timedelta
 from pathlib import Path
@@ -47,6 +48,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'users.apps.UsersConfig',
     'posts.apps.PostsConfig',
+    'recommendations.apps.RecommendationsConfig',
+    'ads.apps.AdsConfig',
     'rest_framework',
     'corsheaders'
 ]
@@ -105,14 +108,16 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    # Logged in, and not an advertiser. Routes for advertisers have to say so themselves.
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.IsAuthenticated',
+        'users.permissions.IsMember',
     ),
     # Rate limits for views that set a throttle_scope (per client IP)
     'DEFAULT_THROTTLE_RATES': {
         'password_reset': '5/hour',
         'password_reset_confirm': '10/hour',
         'password_change': '10/hour',
+        'media_upload': '100/hour',
     },
 }
 
@@ -189,3 +194,50 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Uploaded photos and videos. The database stores paths relative to MEDIA_ROOT, so the folder can move.
+# Django serves them only while DEBUG is on (see urls.py); in production the web server has to.
+MEDIA_URL = 'media/'
+MEDIA_ROOT = os.environ.get('MEDIA_ROOT') or BASE_DIR / 'media'
+# Python 3.12 doesn't know this type by itself, and would serve photos as unknown files
+mimetypes.add_type('image/webp', '.webp')
+
+CACHES = {
+    # Rate limits
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    # Each user's ranked "For you" feed (recommendations/feed.py), and which posts are similar
+    # (recommendations/similar_posts.py). Database 1: the queue is in 0.
+    'feeds': {
+        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+        'LOCATION': os.environ.get('FEED_CACHE_URL', 'redis://localhost:6379/1'),
+        'KEY_PREFIX': 'feeds',
+        # The feed also works without Redis, so don't wait long for it
+        'OPTIONS': {'socket_connect_timeout': 1, 'socket_timeout': 1},
+    },
+}
+
+# Background jobs (backend/celery.py). Redis holds the queue.
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+# Results are saved in the database by the jobs themselves
+CELERY_TASK_IGNORE_RESULT = True
+# A job counts as done when it ends, not when it starts: a restarted worker does it again
+CELERY_TASK_ACKS_LATE = True
+# Converting videos is slow, so don't reserve jobs that another process could start now
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    'delete-unused-media': {
+        'task': 'posts.tasks.delete_unused_media',
+        'schedule': timedelta(hours=1),
+    },
+    # Every hour, but it only does something once a week (ads/prices.py): the worker forgets
+    # its schedule when its container is made again
+    'update-prices': {
+        'task': 'ads.tasks.update_prices',
+        'schedule': timedelta(hours=1),
+    },
+    'update-similar-posts': {
+        'task': 'recommendations.tasks.update_similar_posts',
+        'schedule': timedelta(hours=1),
+    },
+}
