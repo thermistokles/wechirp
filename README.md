@@ -52,14 +52,16 @@ wechirp/
 - Comment on posts
 - "Who to follow" recommendations, with the reason for each
 - Profile pages with follower, following and post counts, and lists of the followers and followed users
-- Company accounts for advertisers, with their own part of the app at `/business`, where they create ads. After an admin approves an ad, it's shown between the posts in both feeds, and they can follow its views, link clicks and likes in graphs
+- Company accounts for advertisers, with their own part of the app at `/business`, where they create ads. After an admin approves an ad, it's shown between the posts in both feeds, and they can follow its views, link clicks, likes and costs in graphs
+- Ad prices that depend on what people post about: the more popular a company's topic, the cheaper its ads. Payments are simulated, no real money is charged
 - Settings: profile picture, email, bio, password, and light/dark theme
 
 ### Data model
 
 - **User**: a custom user model (`AbstractUser`) with `account_type` (`user` or `advertiser`), `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`; each link is a `Follow`, with the time it was made)
 - **Company**: name and type (what it's about) of an advertiser; belongs to one user with `account_type` `advertiser`
-- **Ad**: company, text (plain), link, status, the reason if it was rejected, soft-delete flag; `AdMedia` links it to its photos or video, `AdLike` to who liked it, and `AdView` records who saw it or opened its link, once per person per day
+- **Price**: what new ads cost per 1,000 views for each type of company, updated every week
+- **Ad**: company, text (plain), link, budget, price (stays the same), status, the reason if it was rejected, soft-delete flag; `AdMedia` links it to its photos or video, `AdLike` to who liked it, and `AdView` records who saw it or opened its link, once per person per day
 - **Post**: author, content, `likes` (many-to-many link to User; each is a `Like`, with the time it was made), timestamps, soft-delete flag
 - **Comment**: post, author, content, timestamps
 - **Media**: a photo or video: owner, post (empty until it's posted), status, file, size, position; for videos also a preview picture and the duration
@@ -81,10 +83,11 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | POST | `/api/register/` | Create an account |
 | POST | `/api/company/register/` | Create an advertiser account; body: `{ "username", "email", "password", "company_name", "company_type" }` |
 | GET / PATCH | `/api/company/` | Advertisers only: your company / change its `name` and `company_type` |
-| GET / POST | `/api/company/promotions` | Advertisers only: your ads / a new ad; body: `{ "text", "link", "media": [{ "id" }] }`, with uploads from `/api/media`. It's shown after an admin approves it |
-| GET / PATCH / DELETE | `/api/company/promotions/<id>` | Advertisers only: one of your ads / change it (it's reviewed again) / delete it |
+| GET / POST | `/api/company/promotions` | Advertisers only: your ads / a new ad; body: `{ "text", "link", "budget", "media": [{ "id" }] }`, with the budget in dollars and uploads from `/api/media`. It's shown after an admin approves it |
+| GET / PATCH / DELETE | `/api/company/promotions/<id>` | Advertisers only: one of your ads / change it (it's reviewed again, unless only the budget changes) / delete it |
 | PATCH | `/api/company/promotions/<id>?action=pause` / `resume` | Advertisers only: stop or continue showing an ad |
-| GET | `/api/company/results` | Advertisers only: views, clicks and likes of your ads per day, and the totals of each ad. `?days=7` or `30` (default); `?promotion=<id>` for the days of one ad |
+| GET | `/api/company/prices` | Advertisers only: what new ads cost for each type of company, cheapest first |
+| GET | `/api/company/results` | Advertisers only: views, clicks, likes and money spent of your ads per day, and the totals of each ad. `?days=7` or `30` (default); `?promotion=<id>` for the days of one ad |
 | GET | `/api/promotions` | The ads to show between the posts, at most 20. Each has a `token` that proves you got it, valid for a day |
 | PATCH | `/api/promotions/<id>?action=like` / `unlike` | Like an ad, or take it back |
 | PATCH | `/api/promotions/<id>?action=seen` / `opened` | Count that you saw an ad or opened its link; body: `{ "token" }` |
@@ -139,7 +142,7 @@ This starts four containers:
 |---------|-----|-------|
 | `frontend` | http://localhost:5173 | Vite dev server with hot reload |
 | `backend` | http://localhost:8000 | Runs migrations, then Django's dev server with auto-reload |
-| `worker` | | Celery: converts videos, deletes unused uploads and compares posts for the "For you" feed |
+| `worker` | | Celery: converts videos, deletes unused uploads, compares posts for the "For you" feed and updates the ad prices |
 | `redis` | localhost:6379 | The queue for the worker, the saved "For you" feeds and similar posts; only reachable from your machine |
 
 There is no database container. The backend connects to the shared PostgreSQL database set by the `POSTGRES_*` variables in `.env`. It runs on the host's network, so `POSTGRES_HOST` means the same thing as when you run the backend locally.
@@ -217,6 +220,12 @@ docker compose exec backend python manage.py shell -c "from users.models import 
 
 ```bash
 docker compose exec backend python manage.py update_similar_posts
+```
+
+The worker also updates the ad prices every week, from the posts of the last 90 days. To do it at once (existing ads keep their price):
+
+```bash
+docker compose exec backend python manage.py update_prices
 ```
 
 ### Measuring the recommendations

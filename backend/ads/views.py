@@ -1,3 +1,4 @@
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
@@ -7,14 +8,15 @@ from rest_framework.views import APIView
 
 from users.permissions import IsAdvertiser
 
-from .feed import count_view, get_ads, is_valid_token, running_ads
-from .models import Ad, Company
+from .feed import ads_on_screen, count_view, get_ads, is_valid_token
+from .models import Ad, Company, Price
 from .results import get_results
 from .serializers import (
     AdSerializer,
     CompanyRegisterSerializer,
     CompanySerializer,
     FeedAdSerializer,
+    PriceSerializer,
 )
 
 
@@ -45,7 +47,7 @@ class OwnAdsMixin:
     def get_queryset(self):
         return Ad.objects.filter(
             company__user=self.request.user, deleted=False
-        ).prefetch_related("ad_media__media")
+        ).annotate(view_count=Count("views")).prefetch_related("ad_media__media")
 
 
 class AdListView(OwnAdsMixin, generics.ListCreateAPIView):
@@ -91,6 +93,17 @@ class AdDetailView(OwnAdsMixin, generics.RetrieveUpdateDestroyAPIView):
         ad.save(update_fields=["deleted", "updated_at"])
 
 
+class PriceListView(generics.ListAPIView):
+    """GET /api/company/prices: what new ads cost for each type of company, cheapest first.
+
+    Empty until the prices are worked out for the first time; every ad costs BASE_PRICE then.
+    """
+
+    serializer_class = PriceSerializer
+    permission_classes = [IsAdvertiser]
+    queryset = Price.objects.order_by("price", "-share", "company_type")
+
+
 class ResultsView(APIView):
     """GET /api/company/results?days=7&promotion=<pk>: how the advertiser's own ads do.
 
@@ -132,7 +145,7 @@ class FeedAdView(APIView):
 
     def patch(self, request, pk):
         action = request.query_params.get("action")
-        ad = get_object_or_404(running_ads(), pk=pk)
+        ad = get_object_or_404(ads_on_screen(), pk=pk)
 
         if action == "like":
             ad.likes.add(request.user)

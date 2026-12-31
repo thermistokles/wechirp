@@ -7,6 +7,8 @@ import BusinessIcon from '@mui/icons-material/Business';
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined';
 import InsertChartIcon from '@mui/icons-material/InsertChart';
 import InsertChartOutlinedIcon from '@mui/icons-material/InsertChartOutlined';
+import SellIcon from '@mui/icons-material/Sell';
+import SellOutlinedIcon from '@mui/icons-material/SellOutlined';
 
 import AppFrame from './AppFrame';
 import { useAuth } from '../auth/useAuth';
@@ -29,6 +31,12 @@ const NAV_ITEMS = [
     path: '/business/new',
     icon: <AddCircleOutlineIcon />,
     activeIcon: <AddCircleIcon />,
+  },
+  {
+    label: 'Prices',
+    path: '/business/prices',
+    icon: <SellOutlinedIcon />,
+    activeIcon: <SellIcon />,
   },
   {
     label: 'Company',

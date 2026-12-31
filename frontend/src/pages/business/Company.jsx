@@ -111,7 +111,7 @@ function CompanyForm({ company }) {
             updateCompany.reset();
           }}
           error={Boolean(serverErrors.company_type)}
-          helperText={serverErrors.company_type || 'This affects what your ads will cost'}
+          helperText={serverErrors.company_type || 'This decides what new ads cost'}
         />
       </Stack>
       {generalError && (

@@ -45,20 +45,26 @@ class AdAdmin(admin.ModelAdmin):
     """Where admins review ads: open one and set its status. No bulk action, so each is seen."""
 
     form = AdReviewForm
-    list_display = ("text", "company", "status", "link", "updated_at", "deleted")
+    list_display = ("text", "company", "status", "link", "budget", "updated_at", "deleted")
     list_filter = ("status", "deleted", "company__company_type")
     list_select_related = ("company",)
     search_fields = ("text", "link", "company__name")
     fields = (
-        "company", "text", "open_link", "photos_and_video", "status", "review_note", "version",
-        "deleted", "created_at", "updated_at",
+        "company", "company_type", "text", "open_link", "photos_and_video", "budget", "price",
+        "status", "review_note", "version", "deleted", "created_at", "updated_at",
     )
     readonly_fields = (
-        "company", "text", "open_link", "photos_and_video", "deleted", "created_at", "updated_at",
+        "company", "company_type", "text", "open_link", "photos_and_video", "budget", "price",
+        "deleted", "created_at", "updated_at",
     )
 
     def has_add_permission(self, request):
         return False
+
+    @admin.display(description="Company type")
+    def company_type(self, ad):
+        # It decides the price, so check that it's true
+        return ad.company.get_company_type_display()
 
     @admin.display(description="Link")
     def open_link(self, ad):

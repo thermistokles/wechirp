@@ -230,6 +230,12 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'posts.tasks.delete_unused_media',
         'schedule': timedelta(hours=1),
     },
+    # Every hour, but it only does something once a week (ads/prices.py): the worker forgets
+    # its schedule when its container is made again
+    'update-prices': {
+        'task': 'ads.tasks.update_prices',
+        'schedule': timedelta(hours=1),
+    },
     'update-similar-posts': {
         'task': 'recommendations.tasks.update_similar_posts',
         'schedule': timedelta(hours=1),

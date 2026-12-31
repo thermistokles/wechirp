@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
+import InputAdornment from '@mui/material/InputAdornment';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -15,32 +18,43 @@ import { getErrorMessage, getFieldErrors } from '../api/errors';
 import { useAuth } from '../auth/useAuth';
 import { useMediaUploads } from '../hooks/useMediaUploads';
 import { useCompany } from '../queries/company';
+import { useOwnPrice } from '../queries/prices';
 import { PHOTO_TYPES, VIDEO_TYPES } from '../utils/media';
+import { formatDollars, getMaxViews, toBudget } from '../utils/money';
+import { formatNumber } from '../utils/results';
 import { toWebUrl } from '../utils/webUrl';
 
 const MAX_LENGTH = 280;
-const FIELDS = ['text', 'link', 'media'];
+const FIELDS = ['text', 'link', 'media', 'budget'];
 
 // The form for a new ad, or to change one, with a preview of what people will see.
-// promotion: the ad to change. mutation: gets { text, link, media: [{ id }] }.
-// onSaved: called when that worked.
+// promotion: the ad to change. mutation: gets { text, link, media: [{ id }], budget }.
+// onSaved: called with the saved ad.
 export default function PromotionForm({ promotion, mutation, onSaved }) {
   const { user } = useAuth();
   const { data: company } = useCompany();
   const [text, setText] = useState(promotion?.text ?? '');
   const [address, setAddress] = useState(promotion?.link ?? '');
+  const [budgetText, setBudgetText] = useState(promotion?.budget ?? '');
   const [showErrors, setShowErrors] = useState(false);
   const [linkTouched, setLinkTouched] = useState(false);
+  const currentPrice = useOwnPrice();
+  // An ad keeps its price
+  const price = promotion?.price ?? currentPrice;
   const { items, isFull, addFiles, retry, remove, clear } = useMediaUploads(promotion?.media);
 
   const link = toWebUrl(address);
+  const budget = toBudget(budgetText);
   const ids = items.map((item) => item.id);
   const uploading = items.some((item) => item.status !== 'done');
-  const changed =
+  // Only these are reviewed again, not the budget
+  const contentChanged =
     !promotion ||
     text.trim() !== promotion.text ||
     link !== promotion.link ||
     ids.join() !== promotion.media.map((media) => media.id).join();
+
+  const changed = contentChanged || budget !== Number(promotion.budget);
 
   const serverErrors = getFieldErrors(mutation.error);
   const generalError =
@@ -53,6 +67,9 @@ export default function PromotionForm({ promotion, mutation, onSaved }) {
       !link &&
       'Enter the address of a website, like https://example.com') ||
     serverErrors.link;
+  const budgetError =
+    (showErrors && budget === null && 'Enter an amount between $1 and $10,000') ||
+    serverErrors.budget;
 
   // Changing anything hides the server's errors from the last attempt
   const clearServerErrors = () => mutation.isError && mutation.reset();
@@ -60,13 +77,13 @@ export default function PromotionForm({ promotion, mutation, onSaved }) {
   const handleSubmit = (event) => {
     event.preventDefault();
     setShowErrors(true);
-    if (!text.trim() || !link || uploading) return;
+    if (!text.trim() || !link || budget === null || uploading) return;
     mutation.mutate(
-      { text: text.trim(), link, media: ids.map((id) => ({ id })) },
+      { text: text.trim(), link, media: ids.map((id) => ({ id })), budget: budget.toFixed(2) },
       {
-        onSuccess: () => {
+        onSuccess: (saved) => {
           clear();
-          onSaved();
+          onSaved(saved);
         },
       },
     );
@@ -154,6 +171,38 @@ export default function PromotionForm({ promotion, mutation, onSaved }) {
               </Typography>
             )}
           </Box>
+          <TextField
+            id="promotion-budget"
+            label="Total budget"
+            required
+            value={budgetText}
+            onChange={(event) => {
+              setBudgetText(event.target.value);
+              clearServerErrors();
+            }}
+            error={Boolean(budgetError)}
+            helperText={budgetError || "The ad stops when it's used up"}
+            slotProps={{
+              input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
+              htmlInput: { inputMode: 'decimal', maxLength: 8 },
+            }}
+            sx={{ maxWidth: 260 }}
+          />
+          <Typography variant="body2" aria-live="polite">
+            {price !== undefined && (
+              <>
+                {promotion ? 'This ad costs' : 'Your price is'} {formatDollars(price)} per 1,000
+                views.{' '}
+                {budget !== null &&
+                  `This budget pays for ${formatNumber(getMaxViews(budget, price))} views. `}
+              </>
+            )}
+            {promotion && `Spent so far: ${formatDollars(promotion.spent)}. `}
+            No real money is charged.{' '}
+            <Link component={RouterLink} to="/business/prices">
+              How prices work
+            </Link>
+          </Typography>
           {generalError && <Alert severity="error">{generalError}</Alert>}
           <Box>
             <Button
@@ -162,11 +211,11 @@ export default function PromotionForm({ promotion, mutation, onSaved }) {
               size="large"
               disabled={!changed || uploading || mutation.isPending}
             >
-              {mutation.isPending ? 'Sending...' : 'Send for review'}
+              {mutation.isPending ? 'Sending...' : contentChanged ? 'Send for review' : 'Save'}
             </Button>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
               {promotion
-                ? "A changed ad isn't shown until we've checked it again."
+                ? "If you change more than the budget, the ad isn't shown until we've checked it again."
                 : 'We check every ad before people see it.'}
             </Typography>
           </Box>

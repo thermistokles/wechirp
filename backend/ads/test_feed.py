@@ -22,7 +22,8 @@ class FeedAdTests(APITestCase):
         self.ad = self.make_ad()
 
     def make_ad(self, **changes):
-        data = {"text": "Hello", "link": "https://a.example/", "status": Ad.Status.RUNNING}
+        data = {"text": "Hello", "link": "https://a.example/", "status": Ad.Status.RUNNING,
+                "budget": 10, "price": 5}
         return Ad.objects.create(company=self.advertiser.company, **{**data, **changes})
 
     def get_ads(self):

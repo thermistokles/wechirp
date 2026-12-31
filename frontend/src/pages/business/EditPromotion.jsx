@@ -56,8 +56,13 @@ function EditForm({ id }) {
     <PromotionForm
       promotion={promotion}
       mutation={updatePromotion}
-      onSaved={() => {
-        notify('Your changes have been sent for review.', 'success');
+      onSaved={(saved) => {
+        notify(
+          saved.status === 'in_review'
+            ? 'Your changes have been sent for review.'
+            : 'Your budget has been saved.',
+          'success',
+        );
         navigate('/business');
       }}
     />

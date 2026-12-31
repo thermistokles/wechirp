@@ -35,7 +35,7 @@ const replace = (ads, saved) => ads.map((ad) => (ad.id === saved.id ? saved : ad
 // The form shows its errors itself, so no snackbar
 const meta = { inlineError: true };
 
-// Variables: { text, link, media: [{ id }] }
+// Variables: { text, link, media: [{ id }], budget }
 export const useCreatePromotion = () =>
   usePromotionMutation(createPromotion, (ads, created) => [created, ...ads], { meta });
 

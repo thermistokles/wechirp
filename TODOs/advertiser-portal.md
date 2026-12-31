@@ -58,7 +58,7 @@ Graphs over time where possible, for all of an advertiser's ads together and for
 - [x] Likes
 - [x] Link clicks
 - [x] Derived from these: click rate and like rate
-- [ ] Money spent, once pricing exists
+- [x] Money spent
 - [x] A choice of period, such as the last 7 or 30 days
 
 ### Dynamic pricing
@@ -67,17 +67,17 @@ The price depends on the company type and on what our users are interested in. T
 
 Example: if users post mostly about tech, a tech company pays less. A flower company pays more, because its audience is harder to reach here.
 
-- [ ] Work out which topics users post about, and how much
-- [ ] Match company types to those topics
-- [ ] Calculate a price from the match, between a minimum and a maximum
-- [ ] Update prices regularly as the topics change
-- [ ] Show advertisers the price before they start an ad, with a short reason
+- [x] Work out which topics users post about, and how much
+- [x] Match company types to those topics
+- [x] Calculate a price from the match, between a minimum and a maximum
+- [x] Update prices regularly as the topics change
+- [x] Show advertisers the price before they start an ad, with a short reason
 
 ## What the app has now
 
 - **Photos and videos**: uploading, checking and converting already work for posts (4 photos or 1 video), and could be reused for ads.
 - **Impressions and clicks**: recorded for ads since stage 3 (`AdView`), but not for posts.
-- **Topics**: posts have no topics. See [the first count](#topics-on-2026-12-29). Text similarity, still to do in the recommendation plan, could help.
+- **Topics**: counted with lists of words in `backend/ads/topics.py`, only for the prices. See [the first count](#topics-on-2026-12-29).
 - **Graphs**: MUI X Charts, since stage 4.
 
 ## Topics on 2026-12-29
@@ -133,10 +133,12 @@ All stages are on the `feature/advertiser-accounts` branch.
 
 ### Stage 5: pricing
 
-- [ ] Topics of posts: start with keywords, then try text similarity
-- [ ] A price for each company type, updated weekly from the last 90 days of posts
-- [ ] A page that explains the prices
-- [ ] Budgets: an ad ends when its budget is used up
+- [x] Topics of posts, from keywords. With the final lists science has 56% of the topics, nature 26%, entertainment and technology 5% each and the rest less than 3%; 37% of posts have none
+- [x] A price for each company type, updated weekly from the last 90 days of posts. Companies without a topic pay the average price, $5
+- [x] A page that explains the prices
+- [x] Budgets: an ad ends when its budget is used up, and a higher budget continues it without a new review
+- [ ] Apply the migration to the shared database, and work out the first prices (`manage.py update_prices`)
+- [ ] Later: try text similarity instead of keywords. They miss posts, and count a book about fossils as entertainment too
 
 ## Open questions
 

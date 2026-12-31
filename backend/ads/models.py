@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.core.validators import URLValidator
 from django.db import models
@@ -7,7 +9,7 @@ class Company(models.Model):
     """Who an advertiser account belongs to. Each account has one company."""
 
     class Type(models.TextChoices):
-        """What the company is about, which will decide its ad prices.
+        """What the company is about, which decides its ad prices (see prices.py).
 
         The frontend has the same list, in src/utils/companyTypes.js.
         """
@@ -42,6 +44,20 @@ class Company(models.Model):
         return self.name
 
 
+class Price(models.Model):
+    """What new ads of a type of company cost now (see prices.py)."""
+
+    company_type = models.CharField(max_length=20, choices=Company.Type.choices, unique=True)
+    # In dollars per 1,000 views
+    price = models.DecimalField(max_digits=5, decimal_places=2)
+    # How much of what users post about is about this, from 0 to 1. Empty without a topic.
+    share = models.FloatField(null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.get_company_type_display()}: ${self.price}"
+
+
 class Ad(models.Model):
     class Status(models.TextChoices):
         # New and changed ads wait for an admin (see admin.py)
@@ -50,6 +66,8 @@ class Ad(models.Model):
         # By the advertiser
         PAUSED = "paused", "Paused"
         REJECTED = "rejected", "Rejected"
+        # The budget is used up
+        ENDED = "ended", "Ended"
 
     MAX_LENGTH = 280
 
@@ -58,6 +76,10 @@ class Ad(models.Model):
     text = models.CharField(max_length=MAX_LENGTH)
     link = models.URLField(max_length=500, validators=[URLValidator(schemes=["http", "https"])])
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_REVIEW)
+    # In dollars, for the whole life of the ad
+    budget = models.DecimalField(max_digits=7, decimal_places=2)
+    # In dollars per 1,000 views. The one from when it was created.
+    price = models.DecimalField(max_digits=5, decimal_places=2)
     # Why it was rejected, shown to the advertiser
     review_note = models.CharField(max_length=300, blank=True)
     likes = models.ManyToManyField(
@@ -74,6 +96,21 @@ class Ad(models.Model):
     def media(self):
         """The photos or video, in order."""
         return [item.media for item in self.ad_media.all()]
+
+    @property
+    def max_views(self):
+        """How many views the budget pays for."""
+        return int(self.budget * 1000 // self.price)
+
+    def count_views(self):
+        """How many views it had, all of them paid."""
+        # Views that get many ads load this with them
+        loaded = getattr(self, "view_count", None)
+        return self.views.count() if loaded is None else loaded
+
+    @property
+    def spent(self):
+        return self.price * self.count_views() / Decimal(1000)
 
     def __str__(self):
         return f"{self.company}: {self.text[:30]}"

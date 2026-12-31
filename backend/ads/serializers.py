@@ -1,3 +1,4 @@
+from decimal import Decimal
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -11,7 +12,8 @@ from users.models import User
 from users.serializers import RegisterSerializer
 
 from .feed import make_token
-from .models import Ad, AdMedia, Company
+from .models import Ad, AdMedia, Company, Price
+from .prices import get_price
 
 
 class CompanyRegisterSerializer(RegisterSerializer):
@@ -45,16 +47,33 @@ class CompanySerializer(serializers.ModelSerializer):
         read_only_fields = ("created_at",)
 
 
+class PriceSerializer(serializers.ModelSerializer):
+    price = serializers.FloatField()
+
+    class Meta:
+        model = Price
+        fields = ("company_type", "price", "share", "updated_at")
+
+
 class AdSerializer(serializers.ModelSerializer):
-    """An ad, for its advertiser. A new or changed ad has to be reviewed (again)."""
+    """An ad, for its advertiser. A new or changed ad has to be reviewed (again).
+
+    Changing only the budget needs no review, and a higher one continues an ad that has ended.
+    """
 
     # When sending, only the id of each upload counts
     media = MediaSerializer(many=True, required=False)
+    budget = serializers.DecimalField(
+        max_digits=7, decimal_places=2, min_value=Decimal(1), max_value=Decimal(10_000)
+    )
+    price = serializers.FloatField(read_only=True)
+    spent = serializers.FloatField(read_only=True)
 
     class Meta:
         model = Ad
         fields = (
-            "id", "text", "link", "media", "status", "review_note", "created_at", "updated_at",
+            "id", "text", "link", "media", "budget", "price", "spent", "status", "review_note",
+            "created_at", "updated_at",
         )
         read_only_fields = ("status", "review_note", "created_at", "updated_at")
 
@@ -72,7 +91,8 @@ class AdSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         items = validated_data.pop("media", [])
-        ad = Ad.objects.create(**validated_data)
+        price = get_price(validated_data["company"].company_type)
+        ad = Ad.objects.create(price=price, **validated_data)
         self.set_media(ad, items)
         return ad
 
@@ -81,16 +101,28 @@ class AdSerializer(serializers.ModelSerializer):
         # Locked, so an admin can't approve it halfway
         ad = Ad.objects.select_for_update().get(pk=instance.pk)
         items = validated_data.pop("media", None)
+        budget = validated_data.pop("budget", ad.budget)
+        budget_changed = budget != ad.budget
+        ad.budget = budget
         changed = any(getattr(ad, name) != value for name, value in validated_data.items())
         if items is not None and [item["id"] for item in items] != [m.id for m in ad.media]:
             changed = True
             self.set_media(ad, items)
+        if not changed and not budget_changed:
+            return ad
+
+        if ad.count_views() >= ad.max_views:
+            raise serializers.ValidationError(
+                {"budget": [f"This ad has already spent ${ad.spent:.2f}. Choose a higher budget."]}
+            )
+        for name, value in validated_data.items():
+            setattr(ad, name, value)
         if changed:
-            for name, value in validated_data.items():
-                setattr(ad, name, value)
             ad.status = Ad.Status.IN_REVIEW
             ad.review_note = ""
-            ad.save()
+        elif ad.status == Ad.Status.ENDED:
+            ad.status = Ad.Status.RUNNING
+        ad.save()
         return ad
 
     def set_media(self, ad, items):

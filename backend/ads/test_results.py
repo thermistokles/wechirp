@@ -24,7 +24,9 @@ class ResultsTests(APITestCase):
         self.today = timezone.localdate()
 
     def make_ad(self, advertiser):
-        return Ad.objects.create(company=advertiser.company, text="Hi", link="https://a.example/")
+        return Ad.objects.create(
+            company=advertiser.company, text="Hi", link="https://a.example/", budget=10, price=5
+        )
 
     def view(self, ad, user, days_ago=0, opened=False):
         AdView.objects.create(

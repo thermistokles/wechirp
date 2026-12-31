@@ -7,6 +7,7 @@ from .views import (
     CompanyView,
     FeedAdListView,
     FeedAdView,
+    PriceListView,
     ResultsView,
 )
 
@@ -16,6 +17,7 @@ urlpatterns = [
     path('company/register/', CompanyRegisterView.as_view()),
     path('company/promotions', AdListView.as_view()),
     path('company/promotions/<int:pk>', AdDetailView.as_view()),
+    path('company/prices', PriceListView.as_view()),
     # Not "stats" or "analytics", for the same reason
     path('company/results', ResultsView.as_view()),
     # For members

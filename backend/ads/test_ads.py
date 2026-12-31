@@ -17,7 +17,8 @@ from .tests import make_advertiser
 
 class AdTests(TemporaryMediaMixin, APITestCase):
     url = "/api/company/promotions"
-    data = {"text": "See the hidden side of every leaf.", "link": "https://fieldlens.example/a"}
+    data = {"text": "See the hidden side of every leaf.", "link": "https://fieldlens.example/a",
+            "budget": "10.00"}
 
     def setUp(self):
         super().setUp()
@@ -203,7 +204,8 @@ class ReviewTests(TemporaryMediaMixin, APITestCase):
     def setUp(self):
         super().setUp()
         self.ad = Ad.objects.create(
-            company=make_advertiser().company, text="<b>Hi</b>", link="https://a.example/"
+            company=make_advertiser().company, text="<b>Hi</b>", link="https://a.example/",
+            budget=10, price="2.97",
         )
         self.url = reverse("admin:ads_ad_change", args=[self.ad.id])
         self.client.force_login(User.objects.create_superuser("admin", password="pass"))
@@ -219,6 +221,9 @@ class ReviewTests(TemporaryMediaMixin, APITestCase):
         page = self.client.get(self.url)
         self.assertContains(page, "&lt;b&gt;Hi&lt;/b&gt;")
         self.assertContains(page, 'href="https://a.example/"')
+        # What decides the price
+        self.assertContains(page, "Science")
+        self.assertContains(page, "2.97")
         self.assertEqual(self.client.get(reverse("admin:ads_ad_changelist")).status_code, 200)
         self.assertEqual(self.client.get(reverse("admin:ads_ad_add")).status_code, 403)
 

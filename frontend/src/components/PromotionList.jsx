@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography';
 
 import { useDeletePromotion, useSetPromotionRunning } from '../queries/promotions';
 import { formatDateTime, formatTimeAgo } from '../utils/formatDate';
+import { formatDollars } from '../utils/money';
 import { formatNumber, formatRate } from '../utils/results';
 import { getDomain } from '../utils/webUrl';
 
@@ -20,6 +21,7 @@ const STATUSES = {
   running: { label: 'Running', color: 'success' },
   paused: { label: 'Paused', color: 'default' },
   rejected: { label: 'Rejected', color: 'error' },
+  ended: { label: 'Ended', color: 'default' },
 };
 
 const plural = (number, noun) => `${formatNumber(number)} ${noun}${number === 1 ? '' : 's'}`;
@@ -112,6 +114,14 @@ function PromotionItem({ promotion, results, days, onDelete }) {
             {plural(results.views, 'view')} · {plural(results.clicks, 'click')} (
             {formatRate(results.clicks, results.views)}) · {plural(results.likes, 'like')} in {days}{' '}
             days
+          </Typography>
+        )}
+        <Typography variant="body2" sx={{ mt: 0.5 }}>
+          {formatDollars(promotion.spent)} of {formatDollars(promotion.budget)} spent
+        </Typography>
+        {status === 'ended' && (
+          <Typography variant="body2" sx={{ mt: 1 }}>
+            The budget is used up. Choose a higher one to show the ad again.
           </Typography>
         )}
         {status === 'rejected' && (

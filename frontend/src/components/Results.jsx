@@ -13,14 +13,16 @@ import Typography from '@mui/material/Typography';
 
 import ErrorState from './ErrorState';
 import { CHART_HEIGHT } from '../utils/chart';
+import { formatDollars } from '../utils/money';
 import { formatDay, formatNumber, formatRate, sum } from '../utils/results';
 
 const ResultsChart = lazy(() => import('./ResultsChart'));
 
 const NUMBERS = [
-  { name: 'views', label: 'Views' },
-  { name: 'clicks', label: 'Link clicks', rate: 'click rate' },
-  { name: 'likes', label: 'Likes', rate: 'like rate' },
+  { name: 'views', label: 'Views', format: formatNumber },
+  { name: 'clicks', label: 'Link clicks', format: formatNumber, rate: 'click rate' },
+  { name: 'likes', label: 'Likes', format: formatNumber, rate: 'like rate' },
+  { name: 'spent', label: 'Spent', format: formatDollars },
 ];
 
 // The totals of a period, and a graph of the one that's chosen. query: from useResults.
@@ -43,7 +45,7 @@ export default function Results({ query }) {
 
   const { days } = query.data;
   const views = sum(days, 'views');
-  const { label } = NUMBERS.find((number) => number.name === name);
+  const { label, format } = NUMBERS.find((number) => number.name === name);
   const title = `${label} per day`;
 
   return (
@@ -59,7 +61,7 @@ export default function Results({ query }) {
         aria-label="Shown in the graph"
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(4, 1fr)' },
           borderBottom: 1,
           borderColor: 'divider',
         }}
@@ -70,7 +72,7 @@ export default function Results({ query }) {
             <NumberTile
               key={number.name}
               label={number.label}
-              value={formatNumber(total)}
+              value={number.format(total)}
               note={number.rate && `${formatRate(total, views)} ${number.rate}`}
               selected={number.name === name}
               onClick={() => setName(number.name)}
@@ -93,7 +95,7 @@ export default function Results({ query }) {
           <ResultsTable days={days} />
         ) : (
           <Suspense fallback={<Skeleton variant="rounded" height={CHART_HEIGHT} />}>
-            <ResultsChart days={days} name={name} label={label} title={title} />
+            <ResultsChart days={days} name={name} label={label} format={format} title={title} />
           </Suspense>
         )}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
@@ -168,9 +170,9 @@ function ResultsTable({ days }) {
               <TableCell component="th" scope="row">
                 {formatDay(day.day)}
               </TableCell>
-              {NUMBERS.map(({ name }) => (
+              {NUMBERS.map(({ name, format }) => (
                 <TableCell key={name} align="right">
-                  {formatNumber(day[name])}
+                  {format(day[name])}
                 </TableCell>
               ))}
             </TableRow>

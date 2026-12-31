@@ -12,12 +12,15 @@ const makeAd = (id, text) => ({
   media: [],
   status: 'running',
   review_note: '',
+  budget: '10.00',
+  price: 2.5,
+  spent: 0,
   created_at: '2026-12-20T10:00:00Z',
   updated_at: '2026-12-20T10:00:00Z',
 });
 const promotions = [
-  { id: 1, views: 1200, clicks: 60, likes: 1 },
-  { id: 2, views: 40, clicks: 0, likes: 0 },
+  { id: 1, views: 1200, clicks: 60, likes: 1, spent: 3 },
+  { id: 2, views: 40, clicks: 0, likes: 0, spent: 0.1 },
 ];
 const asked = () => requests.filter((r) => r.path === '/company/results').map((r) => r.params);
 const tile = (name) => screen.findByRole('button', { name });
@@ -29,7 +32,13 @@ beforeEach(() => {
   mockApi('GET', '/company/', () => [200, { id: 1, name: 'Fieldlens', company_type: 'science' }]);
   mockApi('GET', '/company/promotions', () => [200, ads]);
   mockApi('GET', '/company/results', ({ params }) => {
-    const day = (date, views, clicks, likes) => ({ day: date, views, clicks, likes });
+    const day = (date, views, clicks, likes) => ({
+      day: date,
+      views,
+      clicks,
+      likes,
+      spent: views / 400,
+    });
     const days = params.promotion
       ? [day('2026-12-29', 0, 0, 0), day('2026-12-30', 40, 0, 0)]
       : [day('2026-12-29', 1000, 50, 1), day('2026-12-30', 240, 10, 0)];
@@ -43,6 +52,7 @@ describe('the results', () => {
 
     expect(await tile(/^Views\s*1,240$/)).toHaveAttribute('aria-pressed', 'true');
     expect(await tile(/^Likes\s*1\s*0.1% like rate$/)).toBeInTheDocument();
+    expect(await tile(/^Spent\s*\$3.10$/)).toBeInTheDocument();
     const clicks = await tile(/^Link clicks\s*60\s*4.8% click rate$/);
     expect(screen.getByRole('heading', { name: 'Views per day' })).toBeInTheDocument();
 
@@ -58,9 +68,9 @@ describe('the results', () => {
 
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows.map((row) => [...row.cells].map((cell) => cell.textContent))).toEqual([
-      ['Day', 'Views', 'Link clicks', 'Likes'],
-      [formatDay('2026-12-30'), '240', '10', '0'],
-      [formatDay('2026-12-29'), '1,000', '50', '1'],
+      ['Day', 'Views', 'Link clicks', 'Likes', 'Spent'],
+      [formatDay('2026-12-30'), '240', '10', '0', '$0.60'],
+      [formatDay('2026-12-29'), '1,000', '50', '1', '$2.50'],
     ]);
   });
 

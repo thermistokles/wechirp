@@ -22,6 +22,9 @@ const makeAd = (changes) => ({
   media: [],
   status: 'running',
   review_note: '',
+  budget: '10.00',
+  price: 2.5,
+  spent: 1.25,
   created_at: '2026-12-20T10:00:00Z',
   updated_at: '2026-12-20T10:00:00Z',
   ...changes,
@@ -33,6 +36,10 @@ beforeEach(() => {
   logIn(lens);
   mockApi('GET', '/company/', () => [200, { id: 1, name: 'Fieldlens', company_type: 'science' }]);
   mockApi('GET', '/company/promotions', () => [200, ads]);
+  mockApi('GET', '/company/prices', () => [
+    200,
+    [{ company_type: 'science', price: 2.97, share: 0.5, updated_at: '2026-12-30T10:00:00Z' }],
+  ]);
   mockApi('GET', '/company/results', () => [200, { days: [], promotions: [] }]);
 });
 
@@ -59,6 +66,8 @@ describe('creating an ad', () => {
     await user.type(await screen.findByLabelText(/^Text/), 'See every leaf');
     // https:// is added
     await user.type(screen.getByLabelText(/^Link/), 'www.fieldlens.example/pocket');
+    await user.type(screen.getByLabelText(/^Total budget/), '20');
+    expect(screen.getByText(/Your price is \$2.97 .* pays for 6,734 views/)).toBeInTheDocument();
     await chooseFile(user);
 
     await waitFor(() =>
@@ -76,6 +85,7 @@ describe('creating an ad', () => {
       text: 'See every leaf',
       link: 'https://www.fieldlens.example/pocket',
       media: [{ id: 5 }],
+      budget: '20.00',
     });
     // The photo is in the ad now
     expect(requests.some((r) => r.method === 'DELETE')).toBe(false);
@@ -87,6 +97,7 @@ describe('creating an ad', () => {
 
     expect(screen.getByText('Write a text for your ad')).toBeInTheDocument();
     expect(screen.getByText(/Enter the address of a website/)).toBeInTheDocument();
+    expect(screen.getByText('Enter an amount between $1 and $10,000')).toBeInTheDocument();
     expect(sent('POST', '/company/promotions')).toHaveLength(0);
   });
 
@@ -95,6 +106,7 @@ describe('creating an ad', () => {
     const { user } = renderApp('/business/new');
     await user.type(await screen.findByLabelText(/^Text/), 'Hi');
     await user.type(screen.getByLabelText(/^Link/), 'https://a.example');
+    await user.type(screen.getByLabelText(/^Total budget/), '5');
     await user.click(sendButton());
 
     expect(await screen.findByText('Not this address.')).toBeInTheDocument();
@@ -115,7 +127,8 @@ describe('changing an ad', () => {
     await user.click(await screen.findByRole('link', { name: 'Edit' }));
 
     expect(await screen.findByLabelText(/^Text/)).toHaveValue('Pocket microscope');
-    expect(sendButton()).toBeDisabled();
+    // Nothing is changed yet
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Remove photo 1' }));
     await user.click(sendButton());
 
@@ -123,6 +136,29 @@ describe('changing an ad', () => {
     expect(sent('PATCH', '/company/promotions/1')[0].body.media).toEqual([{ id: 2 }]);
     // Still used by the ad until it was saved
     expect(requests.some((r) => r.method === 'DELETE')).toBe(false);
+  });
+
+  it('continues an ended ad with a higher budget, without a review', async () => {
+    ads = [makeAd({ status: 'ended', spent: 10 })];
+    mockApi('PATCH', '/company/promotions/1', ({ body }) => {
+      ads = [makeAd({ budget: body.budget, spent: 10 })];
+      return [200, ads[0]];
+    });
+    const { user } = renderApp('/business');
+    expect(await screen.findByText(/The budget is used up/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Resume' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Edit' }));
+
+    const budget = await screen.findByLabelText(/^Total budget/);
+    // Its own price, not the current one
+    expect(screen.getByText(/This ad costs \$2.50 .* Spent so far: \$10.00/)).toBeInTheDocument();
+    await user.clear(budget);
+    await user.type(budget, '15.5');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Your budget has been saved.')).toBeInTheDocument();
+    expect(sent('PATCH', '/company/promotions/1')[0].body.budget).toBe('15.50');
+    expect(await screen.findByText('$10.00 of $15.50 spent')).toBeInTheDocument();
   });
 
   it('says when it does not exist', async () => {
