@@ -11,6 +11,15 @@ def avatar_path(instance, filename):
 
 
 class User(AbstractUser):
+    class AccountType(models.TextChoices):
+        USER = "user"
+        # Only uses the advertiser portal; its company is in the ads app
+        ADVERTISER = "advertiser"
+
+    # Admins aren't a type: they are the users with Django's is_staff
+    account_type = models.CharField(
+        max_length=20, choices=AccountType.choices, default=AccountType.USER
+    )
     bio = models.TextField(blank=True)
     avatar = models.ImageField(upload_to=avatar_path, blank=True)
     deleted = models.BooleanField(default=False)
@@ -24,6 +33,10 @@ class User(AbstractUser):
         related_name='followers',
         blank=True
     )
+
+    @property
+    def is_advertiser(self):
+        return self.account_type == self.AccountType.ADVERTISER
 
 
 class Follow(models.Model):

@@ -3,11 +3,11 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from posts.models import Media
+from posts.uploads import get_unused_uploads
 
 
 class Command(BaseCommand):
-    help = "Deletes uploads that were never posted, with their files."
+    help = "Deletes uploads that were never used in a post or ad, with their files."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -16,5 +16,5 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         before = timezone.now() - timedelta(hours=options["hours"])
-        _, deleted = Media.objects.filter(post__isnull=True, created_at__lt=before).delete()
+        _, deleted = get_unused_uploads().filter(created_at__lt=before).delete()
         self.stdout.write(f"Deleted {deleted.get('posts.Media', 0)} unused uploads.")

@@ -58,6 +58,7 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
             'id': self.user.id,
             'username': self.user.username,
             'email': self.user.email,
+            'account_type': self.user.account_type,
             'avatar': UserSerializer(self.user, context=self.context).data['avatar'],
         }
         return data
@@ -97,8 +98,8 @@ class CurrentUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'bio', 'avatar', 'created_at')
-        read_only_fields = ('id', 'username', 'avatar', 'created_at')
+        fields = ('id', 'username', 'email', 'bio', 'avatar', 'account_type', 'created_at')
+        read_only_fields = ('id', 'username', 'avatar', 'account_type', 'created_at')
 
     def validate_bio(self, value):
         if get_text_length(value) > self.BIO_MAX_LENGTH:

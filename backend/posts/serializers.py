@@ -6,6 +6,7 @@ from backend.videos import MAX_UPLOAD_BYTES as MAX_VIDEO_BYTES, get_container
 from users.serializers import UserSerializer
 
 from .models import Post, Comment, Media
+from .uploads import MAX_PHOTOS, check_combination, claim_uploads
 
 
 class MediaUploadSerializer(serializers.Serializer):
@@ -69,15 +70,13 @@ class PostSerializer(serializers.ModelSerializer):
     content = serializers.CharField(allow_blank=True, default="")
     media = MediaSerializer(many=True, required=False)
 
-    MAX_PHOTOS = 4
-
     class Meta:
         model = Post
         fields = ('id', 'user', 'content', 'media', 'likes', 'comment_count', 'created_at', 'updated_at')
 
     def validate_media(self, value):
-        if len(value) > self.MAX_PHOTOS:
-            raise serializers.ValidationError(f"A post can have at most {self.MAX_PHOTOS} photos.")
+        if len(value) > MAX_PHOTOS:
+            raise serializers.ValidationError(f"A post can have at most {MAX_PHOTOS} photos.")
         return value
 
     def validate(self, attrs):
@@ -90,24 +89,9 @@ class PostSerializer(serializers.ModelSerializer):
         items = validated_data.pop("media", [])
         post = super().create(validated_data)
 
-        # Only the author's own uploads that are ready and not in a post yet. Locked, so
-        # two posts sent at once can't both take the same one.
-        uploads = Media.objects.select_for_update().in_bulk([item["id"] for item in items])
-        for position, item in enumerate(items):
-            media = uploads.pop(item["id"], None)
-            if (
-                media is None
-                or media.owner_id != post.user_id
-                or media.post_id
-                or media.status != Media.Status.READY
-            ):
-                raise serializers.ValidationError(
-                    {"media": ["A photo or video isn't available. Remove it and add it again."]}
-                )
-            if media.kind == Media.Kind.VIDEO and len(items) > 1:
-                raise serializers.ValidationError(
-                    {"media": ["A video can't be combined with photos or other videos."]}
-                )
+        uploads = claim_uploads(post.user, [item["id"] for item in items])
+        check_combination(uploads)
+        for position, media in enumerate(uploads):
             media.post = post
             media.position = position
             media.save(update_fields=["post", "position"])

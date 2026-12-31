@@ -42,6 +42,13 @@ class UserRecommendationsTests(APITestCase):
         self.me.following.add(friend)
         self.assertEqual(self.names(), ["stranger"])
 
+    def test_leaves_out_advertisers(self):
+        # One found through a signal, and one that would fill the list
+        advertiser = User.AccountType.ADVERTISER
+        self.make_user("follows_me", follows=[self.me], account_type=advertiser)
+        self.make_user("shop", account_type=advertiser)
+        self.assertEqual(self.names(), [])
+
     def test_selective_connections_count_more(self):
         crowd = [self.make_user(f"crowd{i}") for i in range(20)]
         by_selective = self.make_user("by_selective")

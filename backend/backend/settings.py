@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'users.apps.UsersConfig',
     'posts.apps.PostsConfig',
     'recommendations.apps.RecommendationsConfig',
+    'ads.apps.AdsConfig',
     'rest_framework',
     'corsheaders'
 ]
@@ -107,8 +108,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    # Logged in, and not an advertiser. Routes for advertisers have to say so themselves.
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.IsAuthenticated',
+        'users.permissions.IsMember',
     ),
     # Rate limits for views that set a throttle_scope (per client IP)
     'DEFAULT_THROTTLE_RATES': {
@@ -226,6 +228,12 @@ CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
     'delete-unused-media': {
         'task': 'posts.tasks.delete_unused_media',
+        'schedule': timedelta(hours=1),
+    },
+    # Every hour, but it only does something once a week (ads/prices.py): the worker forgets
+    # its schedule when its container is made again
+    'update-prices': {
+        'task': 'ads.tasks.update_prices',
         'schedule': timedelta(hours=1),
     },
     'update-similar-posts': {

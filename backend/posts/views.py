@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from kombu.exceptions import OperationalError
 from rest_framework import generics, status
 from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
@@ -18,6 +19,7 @@ from .serializers import (
     PostSerializer,
 )
 from .tasks import process_video
+from .uploads import get_unused_uploads
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +122,7 @@ class MediaView(generics.CreateAPIView):
     """
 
     serializer_class = MediaUploadSerializer
+    permission_classes = [IsAuthenticated]  # Advertisers too, for their ads
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "media_upload"
 
@@ -141,9 +144,10 @@ class VideosUnavailable(APIException):
 
 
 class MediaDetailView(generics.RetrieveDestroyAPIView):
-    """GET/DELETE /api/media/<pk>: one of your uploads that isn't in a post yet."""
+    """GET/DELETE /api/media/<pk>: one of your uploads that isn't used yet."""
 
     serializer_class = MediaSerializer
+    permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return Media.objects.filter(owner=self.request.user, post__isnull=True)
+        return get_unused_uploads().filter(owner=self.request.user)

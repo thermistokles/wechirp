@@ -1,6 +1,6 @@
 // Runs before every test file (see vite.config.js)
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 
 import { dismissAll } from '../notifications/notify';
@@ -37,6 +37,10 @@ document.elementFromPoint ??= () => null;
 let nextObjectUrl = 1;
 URL.createObjectURL = () => `blob:test/${nextObjectUrl++}`;
 URL.revokeObjectURL = () => {};
+
+// Pages and the editor load on demand, which can take over a second (the default limit) when all
+// test files run at once
+configure({ asyncUtilTimeout: 4000 });
 
 installFakeApi();
 

@@ -109,9 +109,7 @@ describe('photos in a new post', () => {
       [1, 2, 3, 4, 5].map((n) => makeFile(`${n}.jpg`)),
     );
 
-    expect(
-      await screen.findByText('A post can have up to 4 photos or 1 video.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('You can add up to 4 photos or 1 video.')).toBeInTheDocument();
     expect(screen.getAllByAltText(/Preview of photo/)).toHaveLength(4);
     expect(screen.getByRole('button', { name: 'Add photos or a video' })).toBeDisabled();
   });
@@ -214,9 +212,7 @@ describe('a video in a new post', () => {
 
     await chooseFiles(user, [makeFile(), makeVideo()]);
 
-    expect(
-      await screen.findByText('A post can have up to 4 photos or 1 video.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('You can add up to 4 photos or 1 video.')).toBeInTheDocument();
     expect(screen.getByAltText('Preview of photo 1')).toBeInTheDocument();
     expect(screen.queryByLabelText('Preview of video')).not.toBeInTheDocument();
   });
