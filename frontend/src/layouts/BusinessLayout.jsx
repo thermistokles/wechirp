@@ -17,8 +17,6 @@ import SideNav from '../components/SideNav';
 import { MAIN_CONTENT_ID } from '../components/SkipLink';
 import { useCompany } from '../queries/company';
 
-const CONTENT_WIDTH = 1060;
-
 const NAV_ITEMS = [
   {
     label: 'Overview',
@@ -46,7 +44,8 @@ const NAV_ITEMS = [
   },
 ];
 
-// Frame for the advertiser portal: the menu (see AppFrame), and one wide column
+// Frame for the advertiser portal: the menu (see AppFrame), and one column that fills the
+// rest of the screen
 export default function BusinessLayout() {
   const { user } = useAuth();
   const { data: company } = useCompany();
@@ -70,8 +69,7 @@ export default function BusinessLayout() {
         tabIndex={-1}
         sx={{
           outline: 'none',
-          width: '100%',
-          maxWidth: CONTENT_WIDTH,
+          flexGrow: 1,
           minWidth: 0,
           px: { xs: 2, md: 3 },
           py: 3,

@@ -16,14 +16,14 @@ const NAV_WIDTH = { sm: 88, md: 260 };
 //   phone:          top bar with a slide-in menu, then the content
 //   tablet and up:  menu (icons only below md) | content
 // renderNav: gets the props compact and onNavigate for the menu. children: the columns next to
-// it, starting with the <main> element.
+// it, starting with the <main> element, which should grow to fill the width.
 export default function AppFrame({ logo, renderNav, children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const compactNav = useMediaQuery((theme) => theme.breakpoints.only('sm'));
   useRouteFocus();
 
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'center', minHeight: '100vh' }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
       <SkipLink />
       {/* Phone: top bar and slide-in menu */}
       <AppBar position="fixed" sx={{ display: { sm: 'none' } }}>
