@@ -170,7 +170,12 @@ docker compose exec backend python manage.py shell -c "from users.models import 
 
 ## Roadmap
 
+<<<<<<< Updated upstream
 - Feed filtered by the users you follow
+=======
+- Better recommendations: see [the plan](TODOs/recommendation-system.md)
+- Advertiser portal: built; see [what could come next](TODOs/advertiser-portal.md#later)
+>>>>>>> Stashed changes
 - Search for posts and users
 
 ## License
