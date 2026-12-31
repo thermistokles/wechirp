@@ -1,5 +1,7 @@
 # Advertiser portal
 
+**Status: done on 2026-12-30.** All five stages are built, on the `feature/advertiser-accounts` branch. What could come next is under [Later](#later).
+
 A separate area of wechirp where companies create ads, see what they cost and follow how they perform. The ads are shown to users in their feed.
 
 Mockups (private to the owner): <https://claude.ai/artifact/Qm1f4ohTocyBPQ1KNSwEj7>. The design may still change.
@@ -14,7 +16,7 @@ Made on 2026-12-29:
 - **Approval**: an admin approves each ad before it's shown.
 - **Feed**: ads come from their own endpoint, and the frontend shows one after every 8 posts. The ranking and paging of posts don't change.
 - **Views**: an ad counts as seen when half of it is visible for one second, once per person per day.
-- **Pricing**: advertisers pay per view. An ad keeps the price it started with.
+- **Pricing**: advertisers pay per view. An ad keeps the price it was created with.
 - **Payments** are simulated: budgets count down, but no money moves and there is no payment provider.
 - **Addresses** don't contain "ads" or "advertiser" (`/business`, `/api/company/`), because ad blockers would block them.
 
@@ -75,7 +77,7 @@ Example: if users post mostly about tech, a tech company pays less. A flower com
 
 ## What the app has now
 
-- **Photos and videos**: uploading, checking and converting already work for posts (4 photos or 1 video), and could be reused for ads.
+- **Photos and videos**: uploading, checking and converting work the same for posts and ads (4 photos or 1 video).
 - **Impressions and clicks**: recorded for ads since stage 3 (`AdView`), but not for posts.
 - **Topics**: counted with lists of words in `backend/ads/topics.py`, only for the prices. See [the first count](#topics-on-2026-12-29).
 - **Graphs**: MUI X Charts, since stage 4.
@@ -94,9 +96,11 @@ A rough count of keywords in all 3,731 posts, to see whether the pricing idea wo
 | Travel | 3% | $9.39 |
 | Food, sport, finance, fashion, cars | 2% or less each | $10.00 |
 
-The planned formula: `$5 × √(average share ÷ the topic's share)`, between $2.50 and $10, where the average share is 1 ÷ the number of topics. So today science companies would pay the least, not tech companies.
+The formula: `$5 × √(average share ÷ the topic's share)`, between $2.50 and $10, where the average share is 1 ÷ the number of topics. So today science companies would pay the least, not tech companies.
 
 840 posts have hashtags in their text.
+
+The first real prices, saved on 2026-12-30 with better lists of words: science $2.50, nature $2.96, entertainment $6.77, technology $6.80, food $9.23, the other topics $10.00, and $5.00 for companies without a topic.
 
 ## Stages
 
@@ -137,13 +141,17 @@ All stages are on the `feature/advertiser-accounts` branch.
 - [x] A price for each company type, updated weekly from the last 90 days of posts. Companies without a topic pay the average price, $5
 - [x] A page that explains the prices
 - [x] Budgets: an ad ends when its budget is used up, and a higher budget continues it without a new review
-- [ ] Apply the migration to the shared database, and work out the first prices (`manage.py update_prices`)
-- [ ] Later: try text similarity instead of keywords. They miss posts, and count a book about fossils as entertainment too
+- [x] Apply the migration to the shared database, and work out the first prices (`manage.py update_prices`)
 
-## Open questions
+## Later
 
-- Can ads be scheduled, or have an end date?
-- Are ads matched to each user's interests? For now everyone sees all running ads.
-- Should demand count in the price too? If many science companies advertise, the match alone would still keep their price low.
-- Are topics measured from posts only, or also from likes and follows?
-- Can several people manage one company later?
+Not planned yet. The first two matter most before real companies use the portal.
+
+- **Company type**: companies choose their own type and can change it at any time, so one could pick "Science" to pay less. An admin sees the type when reviewing an ad, but could also approve each change of type.
+- **Emails** to advertisers when an ad is approved, rejected or has ended. Now they only see it in the portal.
+- **Matching ads to people's interests**. Now everyone sees all running ads.
+- **Dates**: when an ad starts and ends.
+- **Demand in the price**: if many science companies advertise, the match alone still keeps their price low.
+- **Better topics**: text similarity instead of keywords, which miss posts and count a book about fossils as entertainment too. Likes and follows could count as well as posts.
+- **Several people** managing one company.
+- **Real payments**, with a payment provider.

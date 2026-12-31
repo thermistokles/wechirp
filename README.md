@@ -240,7 +240,7 @@ docker compose exec backend python manage.py evaluate_recommendations --split ti
 ## Roadmap
 
 - Better recommendations: see [the plan](TODOs/recommendation-system.md)
-- Advertiser portal: see [the plan](TODOs/advertiser-portal.md)
+- Advertiser portal: built; see [what could come next](TODOs/advertiser-portal.md#later)
 - Search for posts and users
 
 ## License
