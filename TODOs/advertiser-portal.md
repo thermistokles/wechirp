@@ -46,9 +46,9 @@ A page in the portal with a form for:
 
 ### Showing ads
 
-- [ ] Ads appear in the feed and are clearly marked as ads
-- [ ] Users can like an ad and open its link
-- [ ] Ads are inserted between posts, without changing how the posts are ranked (already decided in [the recommendation plan](recommendation-system.md))
+- [x] Ads appear in the feed and are clearly marked as ads
+- [x] Users can like an ad and open its link
+- [x] Ads are inserted between posts, without changing how the posts are ranked (already decided in [the recommendation plan](recommendation-system.md))
 
 ### Analytics dashboard
 
@@ -76,7 +76,7 @@ Example: if users post mostly about tech, a tech company pays less. A flower com
 ## What the app has now
 
 - **Photos and videos**: uploading, checking and converting already work for posts (4 photos or 1 video), and could be reused for ads.
-- **Impressions and clicks**: neither is recorded. The recommendation plan chose no view tracking for now, so impressions would be new, at least for ads.
+- **Impressions and clicks**: recorded for ads since stage 3 (`AdView`), but not for posts.
 - **Topics**: posts have no topics. See [the first count](#topics-on-2026-12-29). Text similarity, still to do in the recommendation plan, could help.
 - **Graphs**: the frontend has no chart library.
 
@@ -117,13 +117,14 @@ Each stage has its own branch and pull request.
 - [x] Reuse `Media`. `delete_unused_media` skips uploads in ads, and a post can't take them (`posts/uploads.py`)
 - [x] The form, with a preview, and a list of the company's ads with edit, pause and delete
 - [x] Approve and reject in `/admin/`. A changed ad is reviewed again, and an admin can't approve a version they haven't seen
-- [ ] Apply the migration to the shared database
+- [x] Apply the migration to the shared database
 
 ### Stage 3: ads in the feed
 
-- [ ] An endpoint with the ads to show, and one after every 8 posts in For you and Following
-- [ ] An "Ad" label, likes, and the link
-- [ ] Record views and clicks. The app sends them, so the server only accepts them for ads it gave to that user
+- [x] An endpoint with the ads to show, and one after every 8 posts in For you and Following. Each ad once per feed, those not seen today first, otherwise in random order
+- [x] An "Ad" label, likes, and the link
+- [x] Record views and clicks, each once per person per day. The app sends them, so the server only accepts them for ads it gave to that user
+- [ ] Apply the migration to the shared database
 
 ### Stage 4: dashboard
 
@@ -140,7 +141,7 @@ Each stage has its own branch and pull request.
 ## Open questions
 
 - Can ads be scheduled, or have an end date?
-- Are ads shown to everyone, or matched to each user's interests?
+- Are ads matched to each user's interests? For now everyone sees all running ads.
 - Should demand count in the price too? If many science companies advertise, the match alone would still keep their price low.
 - Are topics measured from posts only, or also from likes and follows?
 - Can several people manage one company later?

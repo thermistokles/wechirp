@@ -3,11 +3,18 @@ from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from users.permissions import IsAdvertiser
 
+from .feed import count_view, get_ads, is_valid_token, running_ads
 from .models import Ad, Company
-from .serializers import AdSerializer, CompanyRegisterSerializer, CompanySerializer
+from .serializers import (
+    AdSerializer,
+    CompanyRegisterSerializer,
+    CompanySerializer,
+    FeedAdSerializer,
+)
 
 
 class CompanyRegisterView(generics.CreateAPIView):
@@ -81,3 +88,36 @@ class AdDetailView(OwnAdsMixin, generics.RetrieveUpdateDestroyAPIView):
     def perform_destroy(self, ad):
         ad.deleted = True
         ad.save(update_fields=["deleted", "updated_at"])
+
+
+class FeedAdListView(generics.ListAPIView):
+    """GET /api/promotions: the ads to show between the posts, for the logged-in member."""
+
+    serializer_class = FeedAdSerializer
+
+    def get_queryset(self):
+        return get_ads(self.request.user)
+
+
+class FeedAdView(APIView):
+    """PATCH /api/promotions/<pk>?action=...: what the logged-in member did with an ad.
+
+    like, unlike, seen or opened. The last two need the ad's token: { "token" }.
+    Doing the same again changes nothing.
+    """
+
+    def patch(self, request, pk):
+        action = request.query_params.get("action")
+        ad = get_object_or_404(running_ads(), pk=pk)
+
+        if action == "like":
+            ad.likes.add(request.user)
+        elif action == "unlike":
+            ad.likes.remove(request.user)
+        elif action in ("seen", "opened"):
+            if not is_valid_token(str(request.data.get("token")), ad, request.user):
+                raise ValidationError({"token": ["This token is wrong or too old."]})
+            count_view(ad, request.user, opened=action == "opened")
+        else:
+            raise ValidationError({"action": ["Must be 'like', 'unlike', 'seen' or 'opened'."]})
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -21,6 +21,7 @@ beforeEach(() => {
   mockApi('GET', '/recommendations/users', () => [200, []]);
   mockApi('GET', '/recommendations/posts', () => [200, postPage([ranked])]);
   mockApi('GET', '/post', () => [200, postPage([followed])]);
+  mockApi('GET', '/promotions', () => [200, []]);
 });
 
 describe('Home', () => {

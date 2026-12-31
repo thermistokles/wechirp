@@ -8,6 +8,7 @@ import PublicLayout from '../layouts/PublicLayout';
 import RootLayout from '../layouts/RootLayout';
 import Landing from '../pages/Landing';
 import { companyQuery } from '../queries/company';
+import { feedPromotionsQuery } from '../queries/feedPromotions';
 import { feedQueries, userPostsQuery } from '../queries/posts';
 import { promotionsQuery } from '../queries/promotions';
 import { queryClient } from '../queries/queryClient';
@@ -91,7 +92,10 @@ export const routes = [
               {
                 path: '/dashboard',
                 lazy: page(() => import('../pages/Dashboard')),
-                loader: prefetch((_params, search) => [feedQueries[getFeedName(search)]]),
+                loader: prefetch((_params, search) => [
+                  feedQueries[getFeedName(search)],
+                  feedPromotionsQuery,
+                ]),
               },
               { path: '/people', lazy: page(() => import('../pages/People')) },
               {

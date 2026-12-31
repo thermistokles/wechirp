@@ -60,6 +60,9 @@ class Ad(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_REVIEW)
     # Why it was rejected, shown to the advertiser
     review_note = models.CharField(max_length=300, blank=True)
+    likes = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, through="AdLike", related_name="liked_ads", blank=True
+    )
     deleted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -90,3 +93,38 @@ class AdMedia(models.Model):
 
     def __str__(self):
         return f"{self.media} in ad {self.ad_id}"
+
+
+class AdLike(models.Model):
+    """A user's like on an ad. Use Ad.likes."""
+
+    ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("ad", "user")]
+
+    def __str__(self):
+        return f"{self.user_id} likes ad {self.ad_id}"
+
+
+class AdView(models.Model):
+    """Someone saw an ad, and maybe opened its link. Counted once per person per day."""
+
+    ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="views")
+    # Empty when the account is gone: advertisers pay for views, so those must stay
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    # In UTC
+    day = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    # The first time they opened the link that day
+    opened_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [("ad", "user", "day")]
+
+    def __str__(self):
+        return f"{self.user_id} saw ad {self.ad_id} on {self.day}"

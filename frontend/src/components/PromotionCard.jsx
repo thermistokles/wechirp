@@ -8,8 +8,10 @@ import PostMedia from './PostMedia';
 import UserAvatar from './UserAvatar';
 import { getDomain } from '../utils/webUrl';
 
-// An ad as people see it. link: null while its address isn't complete.
-export default function PromotionCard({ companyName, avatar, text, link, media }) {
+// An ad as people see it, in the feed (see FeedPromotion) and in the advertiser's preview.
+// link: null while its address isn't complete. actions: buttons next to the link.
+// onOpen: called when someone opens the link.
+export default function PromotionCard({ companyName, avatar, text, link, media, actions, onOpen }) {
   return (
     <Box
       component="article"
@@ -28,20 +30,26 @@ export default function PromotionCard({ companyName, avatar, text, link, media }
           {text}
         </Typography>
         {media.length > 0 && <PostMedia media={media} />}
-        {link && (
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
-            <Button
-              component="a"
-              href={link}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              variant="contained"
-              size="small"
-              endIcon={<OpenInNewIcon />}
-              sx={{ maxWidth: '100%', overflowWrap: 'anywhere' }}
-            >
-              Visit {getDomain(link)}
-            </Button>
+        {(actions || link) && (
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+            {actions}
+            {link && (
+              <Button
+                component="a"
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                onClick={onOpen}
+                // The middle mouse button opens it in a new tab
+                onAuxClick={(event) => event.button === 1 && onOpen?.()}
+                variant="contained"
+                size="small"
+                endIcon={<OpenInNewIcon />}
+                sx={{ ml: 'auto', minWidth: 0, overflowWrap: 'anywhere' }}
+              >
+                Visit {getDomain(link)}
+              </Button>
+            )}
           </Box>
         )}
       </Box>

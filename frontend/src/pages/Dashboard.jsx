@@ -9,6 +9,7 @@ import Composer from '../components/Composer';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import PostList from '../components/PostList';
+import { useFeedPromotions } from '../queries/feedPromotions';
 import { useCreatePost, useFeed } from '../queries/posts';
 import { FEEDS, getFeedName } from '../utils/feeds';
 
@@ -79,9 +80,12 @@ export default function Dashboard() {
 }
 
 function Feed({ name }) {
+  // While these load, or if that fails, there are just posts
+  const { data: promotions } = useFeedPromotions();
   return (
     <PostList
       query={useFeed(name)}
+      promotions={promotions}
       emptyState={
         <EmptyState
           icon={<ChatBubbleOutlineOutlined />}

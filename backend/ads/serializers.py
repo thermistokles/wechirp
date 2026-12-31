@@ -10,6 +10,7 @@ from posts.uploads import check_combination, claim_uploads
 from users.models import User
 from users.serializers import RegisterSerializer
 
+from .feed import make_token
 from .models import Ad, AdMedia, Company
 
 
@@ -106,3 +107,24 @@ class AdSerializer(serializers.ModelSerializer):
         AdMedia.objects.bulk_create(
             AdMedia(ad=ad, media=item, position=position) for position, item in enumerate(media)
         )
+
+
+class FeedAdSerializer(serializers.ModelSerializer):
+    """An ad for the people who see it, without what only its advertiser may know."""
+
+    company_name = serializers.CharField(source="company.name")
+    avatar = serializers.ImageField(source="company.user.avatar")
+    media = MediaSerializer(many=True)
+    like_count = serializers.IntegerField()
+    liked = serializers.BooleanField()
+    token = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Ad
+        fields = (
+            "id", "company_name", "avatar", "text", "link", "media", "like_count", "liked", "token",
+        )
+
+    def get_token(self, ad):
+        """Sent back when the user sees or opens the ad (see feed.py)."""
+        return make_token(ad, self.context["request"].user)

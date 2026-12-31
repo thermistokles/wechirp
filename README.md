@@ -52,14 +52,14 @@ wechirp/
 - Comment on posts
 - "Who to follow" recommendations, with the reason for each
 - Profile pages with follower, following and post counts, and lists of the followers and followed users
-- Company accounts for advertisers, with their own part of the app at `/business`, where they create ads (these aren't in the feeds yet)
+- Company accounts for advertisers, with their own part of the app at `/business`, where they create ads. After an admin approves an ad, it's shown between the posts in both feeds
 - Settings: profile picture, email, bio, password, and light/dark theme
 
 ### Data model
 
 - **User**: a custom user model (`AbstractUser`) with `account_type` (`user` or `advertiser`), `bio`, `avatar`, timestamps, a soft-delete flag and a `following` many-to-many link to other users (the reverse side is `followers`; each link is a `Follow`, with the time it was made)
 - **Company**: name and type (what it's about) of an advertiser; belongs to one user with `account_type` `advertiser`
-- **Ad**: company, text (plain), link, status, the reason if it was rejected, soft-delete flag; `AdMedia` links it to its photos or video
+- **Ad**: company, text (plain), link, status, the reason if it was rejected, soft-delete flag; `AdMedia` links it to its photos or video, `AdLike` to who liked it, and `AdView` records who saw it or opened its link, once per person per day
 - **Post**: author, content, `likes` (many-to-many link to User; each is a `Like`, with the time it was made), timestamps, soft-delete flag
 - **Comment**: post, author, content, timestamps
 - **Media**: a photo or video: owner, post (empty until it's posted), status, file, size, position; for videos also a preview picture and the duration
@@ -84,6 +84,9 @@ Every route is under `/api/`. All routes need a `Authorization: Bearer <access_t
 | GET / POST | `/api/company/promotions` | Advertisers only: your ads / a new ad; body: `{ "text", "link", "media": [{ "id" }] }`, with uploads from `/api/media`. It's shown after an admin approves it |
 | GET / PATCH / DELETE | `/api/company/promotions/<id>` | Advertisers only: one of your ads / change it (it's reviewed again) / delete it |
 | PATCH | `/api/company/promotions/<id>?action=pause` / `resume` | Advertisers only: stop or continue showing an ad |
+| GET | `/api/promotions` | The ads to show between the posts, at most 20. Each has a `token` that proves you got it, valid for a day |
+| PATCH | `/api/promotions/<id>?action=like` / `unlike` | Like an ad, or take it back |
+| PATCH | `/api/promotions/<id>?action=seen` / `opened` | Count that you saw an ad or opened its link; body: `{ "token" }` |
 | POST | `/api/token/` | Log in and get access and refresh tokens |
 | POST | `/api/token/refresh/` | Refresh the access token |
 | POST | `/api/password-reset/` | Email a password reset link; body: `{ "email": ... }`. Same answer whether or not the account exists; limited to 5 requests an hour |
