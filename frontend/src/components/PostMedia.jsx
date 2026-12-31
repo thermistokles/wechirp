@@ -5,6 +5,12 @@ import Box from '@mui/material/Box';
 import PhotoViewer from './PhotoViewer';
 import { photoLabel } from '../utils/media';
 
+// Posts can be as wide as the screen: this keeps photos and videos from getting taller than it
+const MAX_HEIGHT = 640;
+
+// The widest that media of this shape (width / height) can be within MAX_HEIGHT
+const maxWidthFor = (ratio) => Math.round(MAX_HEIGHT * ratio);
+
 // The photos (1 to 4) or video under a post's text
 export default function PostMedia({ media }) {
   if (media[0].kind === 'video') return <PostVideo video={media[0]} />;
@@ -12,6 +18,8 @@ export default function PostMedia({ media }) {
 }
 
 function PostVideo({ video }) {
+  // The video's own shape, so nothing moves when it loads; very tall ones get bars
+  const ratio = Math.max(video.width / video.height, 0.8);
   return (
     <Box
       component="video"
@@ -28,8 +36,8 @@ function PostVideo({ video }) {
         mt: 1,
         borderRadius: 1,
         bgcolor: '#000',
-        // The video's own shape, so nothing moves when it loads; very tall ones get bars
-        aspectRatio: Math.max(video.width / video.height, 0.8),
+        aspectRatio: ratio,
+        maxWidth: maxWidthFor(ratio),
       }}
     />
   );
@@ -39,6 +47,8 @@ function PostVideo({ video }) {
 // (as state, so the address stays the same): the back button closes the viewer, not the page.
 function PostPhotos({ photos }) {
   const single = photos.length === 1;
+  // One photo has its own shape, so nothing moves when it loads; very tall ones are cropped
+  const ratio = single ? Math.max(photos[0].width / photos[0].height, 0.8) : 16 / 9;
   const navigate = useNavigate();
   const openPhotoId = useLocation().state?.openPhotoId;
   const openIndex = photos.findIndex((photo) => photo.id === openPhotoId);
@@ -59,17 +69,12 @@ function PostPhotos({ photos }) {
           overflow: 'hidden',
           display: 'grid',
           gap: '2px',
-          ...(single
-            ? {
-                // The photo's own shape, so nothing moves when it loads; very tall ones are cropped
-                aspectRatio: Math.max(photos[0].width / photos[0].height, 0.8),
-                maxWidth: photos[0].width,
-              }
-            : {
-                aspectRatio: '16 / 9',
-                gridTemplateColumns: '1fr 1fr',
-                gridAutoRows: 'minmax(0, 1fr)',
-              }),
+          aspectRatio: ratio,
+          maxWidth: single ? Math.min(photos[0].width, maxWidthFor(ratio)) : maxWidthFor(ratio),
+          ...(!single && {
+            gridTemplateColumns: '1fr 1fr',
+            gridAutoRows: 'minmax(0, 1fr)',
+          }),
         }}
       >
         {photos.map((photo, index) => (

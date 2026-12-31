@@ -18,7 +18,6 @@ import { MAIN_CONTENT_ID } from '../components/SkipLink';
 import WhoToFollow from '../components/WhoToFollow';
 import { profilePath } from '../utils/paths';
 
-const FEED_WIDTH = 600;
 const ASIDE_WIDTH = 350;
 
 // Filled icon for the current page, outlined for the others
@@ -39,8 +38,8 @@ const navItems = (userId) => [
   },
 ];
 
-// Frame for members' pages: the menu (see AppFrame), the content (600px), and on desktop (lg)
-// "Who to follow"
+// Frame for members' pages: the menu (see AppFrame), the content, which fills the rest of the
+// screen, and on desktop (lg) "Who to follow"
 export default function AppLayout() {
   const { user } = useAuth();
 
@@ -63,8 +62,7 @@ export default function AppLayout() {
         tabIndex={-1}
         sx={{
           outline: 'none',
-          width: '100%',
-          maxWidth: FEED_WIDTH,
+          flexGrow: 1,
           minWidth: 0,
           minHeight: '100vh',
           bgcolor: 'background.paper',

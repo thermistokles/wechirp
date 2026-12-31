@@ -23,7 +23,7 @@ export default function Company() {
       <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 3 }}>
         Company
       </Typography>
-      <Card sx={{ maxWidth: 640, '& > section:last-of-type': { borderBottom: 0 } }}>
+      <Card sx={{ '& > section:last-of-type': { borderBottom: 0 } }}>
         <Section id="company-details" title="Details">
           <CompanyDetails />
         </Section>
